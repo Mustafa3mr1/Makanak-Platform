@@ -8,6 +8,11 @@ import { ErrorDemoPage } from '@/features/dev/ErrorDemoPage';
 import { HomePage } from '@/features/properties/pages/HomePage';
 import { PropertiesListPage } from '@/features/properties/pages/PropertiesListPage';
 import { PropertyDetailsPage } from '@/features/properties/pages/PropertyDetailsPage';
+import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { SeekerDashboardPage } from '@/features/offers/pages/SeekerDashboardPage';
+import { OfferHistoryPage } from '@/features/offers/pages/OfferHistoryPage';
+import { OfferDetailsPage } from '@/features/offers/pages/OfferDetailsPage';
 
 // Placeholder screen component for subsequent phases
 const PlaceholderScreen: React.FC<{ title: string; phase: string }> = ({ title, phase }) => (
@@ -51,7 +56,7 @@ export const router = createBrowserRouter([
         path: 'login',
         element: (
           <GuestRoute>
-            <PlaceholderScreen title="Sign In Screen" phase="1/2" />
+            <LoginPage />
           </GuestRoute>
         ),
       },
@@ -59,7 +64,7 @@ export const router = createBrowserRouter([
         path: 'register',
         element: (
           <GuestRoute>
-            <PlaceholderScreen title="Sign Up Screen (Role Choice: Seeker or Owner)" phase="1/2" />
+            <RegisterPage />
           </GuestRoute>
         ),
       },
@@ -73,7 +78,39 @@ export const router = createBrowserRouter([
         path: 'dashboard/seeker',
         element: (
           <ProtectedRoute allowedRoles={['Seeker']}>
-            <PlaceholderScreen title="Seeker Dashboard: Offer History" phase="3" />
+            <SeekerDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'seeker',
+        element: (
+          <ProtectedRoute allowedRoles={['Seeker']}>
+            <SeekerDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'seeker/offers',
+        element: (
+          <ProtectedRoute allowedRoles={['Seeker']}>
+            <OfferHistoryPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'seeker/offers/:publicId',
+        element: (
+          <ProtectedRoute allowedRoles={['Seeker']}>
+            <OfferDetailsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'dashboard/seeker/offers/:publicId',
+        element: (
+          <ProtectedRoute allowedRoles={['Seeker']}>
+            <OfferDetailsPage />
           </ProtectedRoute>
         ),
       },

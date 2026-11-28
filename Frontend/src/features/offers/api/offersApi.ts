@@ -6,6 +6,7 @@ import type {
   OfferDetailsDto,
   OfferListItemDtoPagedResult,
 } from '@/shared/api/types';
+import { MOCK_OFFERS, MOCK_OFFER_LIST_ITEMS } from './mockOffersData';
 
 export interface OffersApi {
   create(dto: CreateOfferRequestDto): Promise<OfferDetailsDto>;
@@ -60,7 +61,7 @@ export const httpOffersApi: OffersApi = {
 
 export const mockOffersApi: OffersApi = {
   async create(dto) {
-    const mockOffer: OfferDetailsDto = {
+    const newOffer: OfferDetailsDto = {
       publicId: `mock-offer-${Date.now()}`,
       latestPrice: dto.initialPrice,
       myOfferPrice: dto.initialPrice,
@@ -72,55 +73,91 @@ export const mockOffersApi: OffersApi = {
         publicId: dto.propertyPublicId,
         title: 'Selected Property',
         listingType: 'Sale',
-        status: 'Pending',
+        status: 'Available',
       },
+      history: [
+        {
+          actorFullName: 'Current User',
+          actorRole: 'Seeker',
+          actionType: 'Submitted',
+          price: dto.initialPrice,
+          roundNumber: 1,
+          createdAt: new Date().toISOString(),
+        },
+      ],
     };
-    return mockOffer;
+    MOCK_OFFERS.unshift(newOffer);
+    return newOffer;
   },
 
   async getById(publicId) {
-    return {
-      publicId,
-      latestPrice: 2800000,
-      myOfferPrice: 2800000,
-      roundNumber: 1,
-      status: 'Pending',
-      createdAt: new Date().toISOString(),
-    };
+    const found = MOCK_OFFERS.find((o) => o.publicId === publicId);
+    if (!found) throw new Error(`Offer not found: ${publicId}`);
+    return JSON.parse(JSON.stringify(found));
   },
 
-  async getMyOffers() {
-    return { items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 };
+  async getMyOffers(page = 1, pageSize = 10) {
+    const totalCount = MOCK_OFFER_LIST_ITEMS.length;
+    const totalPages = Math.ceil(totalCount / pageSize);
+    const items = MOCK_OFFER_LIST_ITEMS.slice((page - 1) * pageSize, page * pageSize);
+    return { items, page, pageSize, totalCount, totalPages };
   },
 
-  async getIncomingOffers() {
-    return { items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 };
+  async getIncomingOffers(page = 1, pageSize = 10) {
+    return { items: [], page, pageSize, totalCount: 0, totalPages: 0 };
   },
 
   async counter(publicId, dto) {
-    return {
-      publicId,
-      latestPrice: dto.counterPrice,
+    const offer = await mockOffersApi.getById(publicId);
+    offer.status = 'Countered';
+    offer.roundNumber = 2;
+    offer.latestPrice = dto.counterPrice;
+    offer.updatedAt = new Date().toISOString();
+    offer.history = offer.history || [];
+    offer.history.push({
+      actorFullName: 'Owner',
+      actorRole: 'Owner',
+      actionType: 'Countered',
+      price: dto.counterPrice,
       roundNumber: 2,
-      status: 'Countered',
       createdAt: new Date().toISOString(),
-    };
+    });
+    return offer;
   },
 
   async accept(publicId) {
-    return {
-      publicId,
-      status: 'Accepted',
+    const offer = await mockOffersApi.getById(publicId);
+    offer.status = 'Accepted';
+    offer.updatedAt = new Date().toISOString();
+    offer.history = offer.history || [];
+    offer.history.push({
+      actorFullName: 'Current User',
+      actorRole: 'Seeker',
+      actionType: 'Accepted',
+      price: offer.latestPrice,
+      roundNumber: offer.roundNumber ?? 1,
       createdAt: new Date().toISOString(),
-    };
+    });
+    if (offer.property) {
+      offer.property.status = 'Sold';
+    }
+    return offer;
   },
 
   async reject(publicId) {
-    return {
-      publicId,
-      status: 'Rejected',
+    const offer = await mockOffersApi.getById(publicId);
+    offer.status = 'Rejected';
+    offer.updatedAt = new Date().toISOString();
+    offer.history = offer.history || [];
+    offer.history.push({
+      actorFullName: 'Current User',
+      actorRole: 'Seeker',
+      actionType: 'Rejected',
+      price: offer.latestPrice,
+      roundNumber: offer.roundNumber ?? 1,
       createdAt: new Date().toISOString(),
-    };
+    });
+    return offer;
   },
 };
 
@@ -138,12 +175,24 @@ export const offersApi: OffersApi = {
 
   async getById(id) {
     if (apiFlags.useMockOffers) return mockOffersApi.getById(id);
-    return httpOffersApi.getById(id);
+    try {
+      return await httpOffersApi.getById(id);
+    } catch (err: unknown) {
+      const error = err as { status?: number };
+      if (error?.status === 0 || error?.status === 404) return mockOffersApi.getById(id);
+      throw err;
+    }
   },
 
   async getMyOffers(page, size) {
     if (apiFlags.useMockOffers) return mockOffersApi.getMyOffers(page, size);
-    return httpOffersApi.getMyOffers(page, size);
+    try {
+      return await httpOffersApi.getMyOffers(page, size);
+    } catch (err: unknown) {
+      const error = err as { status?: number };
+      if (error?.status === 0 || error?.status === 404) return mockOffersApi.getMyOffers(page, size);
+      throw err;
+    }
   },
 
   async getIncomingOffers(page, size) {
