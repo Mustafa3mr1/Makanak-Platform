@@ -6,7 +6,7 @@ import type {
   OfferDetailsDto,
   OfferListItemDtoPagedResult,
 } from '@/shared/api/types';
-import { MOCK_OFFERS, MOCK_OFFER_LIST_ITEMS } from './mockOffersData';
+import { MOCK_OFFERS, MOCK_OFFER_LIST_ITEMS, MOCK_INCOMING_OFFER_LIST_ITEMS } from './mockOffersData';
 
 export interface OffersApi {
   create(dto: CreateOfferRequestDto): Promise<OfferDetailsDto>;
@@ -104,7 +104,10 @@ export const mockOffersApi: OffersApi = {
   },
 
   async getIncomingOffers(page = 1, pageSize = 10) {
-    return { items: [], page, pageSize, totalCount: 0, totalPages: 0 };
+    const totalCount = MOCK_INCOMING_OFFER_LIST_ITEMS.length;
+    const totalPages = Math.ceil(totalCount / pageSize);
+    const items = MOCK_INCOMING_OFFER_LIST_ITEMS.slice((page - 1) * pageSize, page * pageSize);
+    return { items, page, pageSize, totalCount, totalPages };
   },
 
   async counter(publicId, dto) {
@@ -197,7 +200,13 @@ export const offersApi: OffersApi = {
 
   async getIncomingOffers(page, size) {
     if (apiFlags.useMockOffers) return mockOffersApi.getIncomingOffers(page, size);
-    return httpOffersApi.getIncomingOffers(page, size);
+    try {
+      return await httpOffersApi.getIncomingOffers(page, size);
+    } catch (err: unknown) {
+      const error = err as { status?: number };
+      if (error?.status === 0 || error?.status === 404) return mockOffersApi.getIncomingOffers(page, size);
+      throw err;
+    }
   },
 
   async counter(id, dto) {

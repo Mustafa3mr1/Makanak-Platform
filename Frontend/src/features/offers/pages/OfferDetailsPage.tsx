@@ -13,6 +13,7 @@ import { getAllowedActions, computeLatestOfferPrice } from '../rules/negotiation
 import { OfferStatusBadge } from '../components/OfferStatusBadge';
 import { NegotiationTimeline } from '../components/NegotiationTimeline';
 import { NegotiationActionModal } from '../components/NegotiationActionModal';
+import { CounterOfferModal } from '../components/CounterOfferModal';
 
 export const OfferDetailsPage: React.FC = () => {
   const { publicId } = useParams<{ publicId: string }>();
@@ -20,11 +21,17 @@ export const OfferDetailsPage: React.FC = () => {
   const { user } = useAuthStore();
   const { success, error: showError } = useToast();
 
+  const isOwner = user?.userType === 'Owner';
+  const dashboardPath = isOwner ? '/dashboard/owner' : '/seeker';
+  const offersListPath = isOwner ? '/owner/offers' : '/seeker/offers';
+  const offersListLabel = isOwner ? t('nav.incomingOffers') : t('nav.offerHistory');
+
   const { data: offer, isLoading, isError, refetch } = useOffer(publicId);
   const acceptMutation = useAcceptOffer();
   const rejectMutation = useRejectOffer();
 
   const [confirmAction, setConfirmAction] = useState<'accept' | 'reject' | null>(null);
+  const [isCounterOpen, setIsCounterOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -41,16 +48,15 @@ export const OfferDetailsPage: React.FC = () => {
       <div className="max-w-md mx-auto py-16 px-4 text-center space-y-4">
         <AlertCircle className="w-12 h-12 text-error mx-auto" />
         <h2 className="text-xl font-bold text-text-primary">{t('common.errorOccurred')}</h2>
-        <Link to="/seeker/offers">
+        <Link to={offersListPath}>
           <Button variant="secondary" leftIcon={<ArrowLeft className="w-4 h-4 rtl-mirror" />}>
-            {t('nav.offerHistory')}
+            {offersListLabel}
           </Button>
         </Link>
       </div>
     );
   }
 
-  // Derive allowed actions strictly via pure negotiationEngine function
   const allowedActions = getAllowedActions(offer, user?.userType || 'Seeker', offer.property);
   const latestPrice = computeLatestOfferPrice(offer.latestPrice, offer.myOfferPrice);
   const isPropertySold = offer.property?.status === 'Sold';
@@ -60,33 +66,38 @@ export const OfferDetailsPage: React.FC = () => {
     try {
       if (confirmAction === 'accept') {
         await acceptMutation.mutateAsync(publicId);
-        success(t('common.success'), 'Offer accepted successfully.');
+        success(t('common.success'), t('negotiation.acceptSuccess'));
       } else {
         await rejectMutation.mutateAsync(publicId);
-        success(t('common.success'), 'Offer rejected.');
+        success(t('common.success'), t('negotiation.rejectSuccess'));
       }
       setConfirmAction(null);
       refetch();
     } catch (err: unknown) {
-      const apiErr = err as { detail?: string };
-      showError(apiErr?.detail || t('common.errorOccurred'));
+      const apiErr = err as { isConcurrencyConflict?: boolean; status?: number; detail?: string };
+      if (apiErr?.isConcurrencyConflict || apiErr?.status === 409) {
+        showError(t('common.concurrencyError'));
+        setConfirmAction(null);
+        refetch();
+      } else {
+        showError(apiErr?.detail || t('common.errorOccurred'));
+      }
     }
   };
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-      {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs text-text-secondary">
-        <Link to="/seeker" className="hover:text-primary transition-colors">
+        <Link to={dashboardPath} className="hover:text-primary transition-colors">
           {t('nav.dashboard')}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 rtl-mirror text-text-muted" />
-        <Link to="/seeker/offers" className="hover:text-primary transition-colors">
-          {t('nav.offerHistory')}
+        <Link to={offersListPath} className="hover:text-primary transition-colors">
+          {offersListLabel}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 rtl-mirror text-text-muted" />
         <span className="text-text-primary font-medium truncate max-w-xs">
-          {offer.property?.title || 'Offer Details'}
+          {offer.property?.title || t('negotiation.offerDetails')}
         </span>
       </nav>
 
@@ -108,7 +119,7 @@ export const OfferDetailsPage: React.FC = () => {
           {offer.property?.publicId && (
             <Link to={`/properties/${offer.property.publicId}`}>
               <Button variant="secondary" size="sm" leftIcon={<Building2 className="w-4 h-4" />}>
-                View Property
+                {t('negotiation.viewProperty')}
               </Button>
             </Link>
           )}
@@ -142,24 +153,20 @@ export const OfferDetailsPage: React.FC = () => {
           </div>
         )}
 
-        {/* Action Buttons (Governed strictly by getAllowedActions) */}
         {!isPropertySold && allowedActions.length > 0 && (
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             {allowedActions.includes('reject') && (
-              <Button
-                variant="danger"
-                size="md"
-                onClick={() => setConfirmAction('reject')}
-              >
+              <Button variant="danger" size="md" onClick={() => setConfirmAction('reject')}>
                 {t('negotiation.reject')}
               </Button>
             )}
+            {allowedActions.includes('counter') && (
+              <Button variant="secondary" size="md" onClick={() => setIsCounterOpen(true)}>
+                {t('negotiation.counter')}
+              </Button>
+            )}
             {allowedActions.includes('accept') && (
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() => setConfirmAction('accept')}
-              >
+              <Button variant="primary" size="md" onClick={() => setConfirmAction('accept')}>
                 {t('negotiation.accept')}
               </Button>
             )}
@@ -167,10 +174,8 @@ export const OfferDetailsPage: React.FC = () => {
         )}
       </Card>
 
-      {/* Negotiation History & Audit Timeline */}
       <NegotiationTimeline history={offer.history} />
 
-      {/* Irreversible Action Confirmation Modal */}
       <NegotiationActionModal
         isOpen={confirmAction !== null}
         onClose={() => setConfirmAction(null)}
@@ -178,6 +183,14 @@ export const OfferDetailsPage: React.FC = () => {
         onConfirm={handleConfirmAction}
         isSubmitting={acceptMutation.isPending || rejectMutation.isPending}
         latestPrice={latestPrice}
+      />
+
+      <CounterOfferModal
+        isOpen={isCounterOpen}
+        onClose={() => setIsCounterOpen(false)}
+        offerPublicId={offer.publicId || publicId || ''}
+        currentOfferPrice={latestPrice}
+        onSuccess={() => refetch()}
       />
     </div>
   );

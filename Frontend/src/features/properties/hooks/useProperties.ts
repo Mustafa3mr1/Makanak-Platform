@@ -1,12 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { propertiesApi } from '../api/propertiesApi';
-import type { PropertySearchParams } from '@/shared/api/types';
+import type {
+  PropertySearchParams,
+  CreatePropertyRequestDto,
+  UpdatePropertyRequestDto,
+} from '@/shared/api/types';
 
 export const propertyKeys = {
   all: ['properties'] as const,
   lists: () => [...propertyKeys.all, 'list'] as const,
   list: (params?: PropertySearchParams) => [...propertyKeys.lists(), params] as const,
   featured: () => [...propertyKeys.all, 'featured'] as const,
+  mine: () => [...propertyKeys.all, 'mine'] as const,
   details: () => [...propertyKeys.all, 'detail'] as const,
   detail: (id?: string) => [...propertyKeys.details(), id] as const,
 };
@@ -28,6 +33,13 @@ export function useFeaturedProperties(limit = 3) {
   });
 }
 
+export function useMyProperties() {
+  return useQuery({
+    queryKey: propertyKeys.mine(),
+    queryFn: () => propertiesApi.getMyProperties(),
+  });
+}
+
 export function useProperty(publicId?: string) {
   return useQuery({
     queryKey: propertyKeys.detail(publicId),
@@ -36,5 +48,37 @@ export function useProperty(publicId?: string) {
       return propertiesApi.getById(publicId);
     },
     enabled: !!publicId,
+  });
+}
+
+export function useCreateProperty() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: CreatePropertyRequestDto) => propertiesApi.create(dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+    },
+  });
+}
+
+export function useUpdateProperty() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ publicId, dto }: { publicId: string; dto: UpdatePropertyRequestDto }) =>
+      propertiesApi.update(publicId, dto),
+    onSuccess: (_, { publicId }) => {
+      queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+    },
+  });
+}
+
+export function useDeleteProperty() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (publicId: string) => propertiesApi.delete(publicId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+    },
   });
 }

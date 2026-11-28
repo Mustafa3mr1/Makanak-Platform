@@ -36,13 +36,23 @@ export const Sidebar: React.FC = () => {
       ? [
           {
             to: '/dashboard/owner',
-            label: t('dashboard.myProperties', 'My Properties'),
+            label: t('nav.dashboard', 'Dashboard'),
             icon: <Home className="w-5 h-5" />,
           },
           {
-            to: '/properties/new',
-            label: t('dashboard.addNewProperty', 'Add Property'),
+            to: '/owner/properties',
+            label: t('nav.myProperties', 'My Properties'),
+            icon: <Building2 className="w-5 h-5" />,
+          },
+          {
+            to: '/owner/properties/new',
+            label: t('nav.addProperty', 'Add Property'),
             icon: <PlusCircle className="w-5 h-5" />,
+          },
+          {
+            to: '/owner/offers',
+            label: t('nav.incomingOffers', 'Incoming Offers'),
+            icon: <Inbox className="w-5 h-5" />,
           },
         ]
       : []),

@@ -170,3 +170,24 @@ export const MOCK_OFFER_LIST_ITEMS: OfferListItemDto[] = MOCK_OFFERS.map((o) => 
   createdAt: o.createdAt,
   updatedAt: o.updatedAt,
 }));
+
+export const MOCK_INCOMING_OFFERS: OfferDetailsDto[] = [
+  MOCK_OFFERS[1], // Pending Round 1 on New Cairo Villa - Owner can counter, accept, reject!
+  MOCK_OFFERS[0], // Countered Round 2 on Zamalek Apartment
+  MOCK_OFFERS[2], // Accepted deal on Sheikh Zayed Duplex
+];
+
+export const MOCK_INCOMING_OFFER_LIST_ITEMS: OfferListItemDto[] = MOCK_INCOMING_OFFERS.map((o) => ({
+  publicId: o.publicId,
+  property: o.property,
+  counterparty: {
+    publicId: 'user-seeker-1111-2222-333333333333',
+    fullName: 'Ahmed Hassan (Seeker)',
+  },
+  myOfferPrice: o.myOfferPrice,
+  latestPrice: o.latestPrice,
+  roundNumber: o.roundNumber,
+  status: o.status,
+  createdAt: o.createdAt,
+  updatedAt: o.updatedAt,
+}));
