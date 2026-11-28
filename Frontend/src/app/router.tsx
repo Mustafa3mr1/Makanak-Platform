@@ -13,6 +13,10 @@ import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { SeekerDashboardPage } from '@/features/offers/pages/SeekerDashboardPage';
 import { OfferHistoryPage } from '@/features/offers/pages/OfferHistoryPage';
 import { OfferDetailsPage } from '@/features/offers/pages/OfferDetailsPage';
+import { OwnerDashboardPage } from '@/features/offers/pages/OwnerDashboardPage';
+import { OwnerOffersPage } from '@/features/offers/pages/OwnerOffersPage';
+import { OwnerPropertiesPage } from '@/features/properties/pages/OwnerPropertiesPage';
+import { PropertyFormPage } from '@/features/properties/pages/PropertyFormPage';
 
 // Placeholder screen component for subsequent phases
 const PlaceholderScreen: React.FC<{ title: string; phase: string }> = ({ title, phase }) => (
@@ -27,116 +31,44 @@ const PlaceholderScreen: React.FC<{ title: string; phase: string }> = ({ title, 
   </div>
 );
 
+const withRole = (allowedRoles: ('Owner' | 'Seeker' | 'Admin')[], element: React.ReactNode) => (
+  <ProtectedRoute allowedRoles={allowedRoles}>{element}</ProtectedRoute>
+);
+
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <PublicLayout />,
     children: [
-      {
-        index: true,
-        element: <HomePage />,
-      },
-      {
-        path: 'properties',
-        element: <PropertiesListPage />,
-      },
-      {
-        path: 'properties/:publicId',
-        element: <PropertyDetailsPage />,
-      },
-      {
-        path: '_kit',
-        element: <UiKitDemoPage />,
-      },
-      {
-        path: '_kit/error-demo',
-        element: <ErrorDemoPage />,
-      },
-      {
-        path: 'login',
-        element: (
-          <GuestRoute>
-            <LoginPage />
-          </GuestRoute>
-        ),
-      },
-      {
-        path: 'register',
-        element: (
-          <GuestRoute>
-            <RegisterPage />
-          </GuestRoute>
-        ),
-      },
+      { index: true, element: <HomePage /> },
+      { path: 'properties', element: <PropertiesListPage /> },
+      { path: 'properties/:publicId', element: <PropertyDetailsPage /> },
+      { path: '_kit', element: <UiKitDemoPage /> },
+      { path: '_kit/error-demo', element: <ErrorDemoPage /> },
+      { path: 'login', element: <GuestRoute><LoginPage /></GuestRoute> },
+      { path: 'register', element: <GuestRoute><RegisterPage /></GuestRoute> },
     ],
   },
   {
     path: '/',
     element: <DashboardLayout />,
     children: [
-      {
-        path: 'dashboard/seeker',
-        element: (
-          <ProtectedRoute allowedRoles={['Seeker']}>
-            <SeekerDashboardPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'seeker',
-        element: (
-          <ProtectedRoute allowedRoles={['Seeker']}>
-            <SeekerDashboardPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'seeker/offers',
-        element: (
-          <ProtectedRoute allowedRoles={['Seeker']}>
-            <OfferHistoryPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'seeker/offers/:publicId',
-        element: (
-          <ProtectedRoute allowedRoles={['Seeker']}>
-            <OfferDetailsPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'dashboard/seeker/offers/:publicId',
-        element: (
-          <ProtectedRoute allowedRoles={['Seeker']}>
-            <OfferDetailsPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'dashboard/owner',
-        element: (
-          <ProtectedRoute allowedRoles={['Owner']}>
-            <PlaceholderScreen title="Owner Dashboard: My Properties & Active Counters" phase="4" />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'properties/new',
-        element: (
-          <ProtectedRoute allowedRoles={['Owner']}>
-            <PlaceholderScreen title="Create Property Form" phase="4" />
-          </ProtectedRoute>
-        ),
-      },
+      { path: 'dashboard/seeker', element: withRole(['Seeker'], <SeekerDashboardPage />) },
+      { path: 'seeker', element: withRole(['Seeker'], <SeekerDashboardPage />) },
+      { path: 'seeker/offers', element: withRole(['Seeker'], <OfferHistoryPage />) },
+      { path: 'seeker/offers/:publicId', element: withRole(['Seeker'], <OfferDetailsPage />) },
+      { path: 'dashboard/seeker/offers/:publicId', element: withRole(['Seeker'], <OfferDetailsPage />) },
+      { path: 'owner', element: withRole(['Owner'], <OwnerDashboardPage />) },
+      { path: 'dashboard/owner', element: withRole(['Owner'], <OwnerDashboardPage />) },
+      { path: 'owner/properties', element: withRole(['Owner'], <OwnerPropertiesPage />) },
+      { path: 'owner/properties/new', element: withRole(['Owner'], <PropertyFormPage />) },
+      { path: 'owner/properties/:publicId/edit', element: withRole(['Owner'], <PropertyFormPage />) },
+      { path: 'owner/offers', element: withRole(['Owner'], <OwnerOffersPage />) },
+      { path: 'owner/offers/:publicId', element: withRole(['Owner'], <OfferDetailsPage />) },
+      { path: 'properties/new', element: withRole(['Owner'], <PropertyFormPage />) },
       {
         path: 'admin/offers',
-        element: (
-          <ProtectedRoute allowedRoles={['Admin']}>
-            <PlaceholderScreen title="Admin Audit: All Offers" phase="4" />
-          </ProtectedRoute>
-        ),
+        element: withRole(['Admin'], <PlaceholderScreen title="Admin Audit: All Offers" phase="4" />),
       },
     ],
   },

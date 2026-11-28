@@ -17,6 +17,13 @@ export function useMyOffers(page = 1, pageSize = 10) {
   });
 }
 
+export function useIncomingOffers(page = 1, pageSize = 10) {
+  return useQuery({
+    queryKey: offerKeys.incoming(page, pageSize),
+    queryFn: () => offersApi.getIncomingOffers(page, pageSize),
+  });
+}
+
 export function useOffer(publicId?: string) {
   return useQuery({
     queryKey: offerKeys.detail(publicId),

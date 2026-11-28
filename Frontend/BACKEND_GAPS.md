@@ -1,49 +1,28 @@
-# Backend Contract & Visual Design Alignment Gaps
+# Backend Contract & API Gaps (`BACKEND_GAPS.md`)
 
-This document tracks any fields or capabilities present in the UI/UX design (`UI_Design.pdf`) but either optional or omitted from the current backend OpenAPI specification.
+Final consolidated backend handoff contract for **Makanak (مكانك)** Frontend (Phases 0–4).
+All implemented endpoints align with `docs/openapi.json` (`src/shared/api/generated-types.ts`) and support swappable `http`/`mock` adapters via `src/shared/api/flags.ts`.
 
----
-
-## 1. Geographic Coordinates for Map Pinning
-- **Design Requirement:** Property Details screen (Screen 3) features an interactive Leaflet/OpenStreetMap location pin showing the neighborhood location.
-- **Backend Model:**
-  - `PropertyDetailsDto` has `latitude` and `longitude` (`double?`), but they may be `null` for legacy or unpinned properties.
-  - `PropertyListDto` does not include coordinates (only `address`, `city`).
-- **Client Strategy:**
-  - Map widget conditionally renders only when both `latitude` and `longitude` are present.
-  - When absent, falls back to a formatted address pill and neighborhood badge.
+Format: `METHOD /path — request shape — response shape — blocked UI feature`
 
 ---
 
-## 2. Multi-image Gallery vs Single Primary Image
-- **Design Requirement:** Property details displays a 5-image gallery/carousel with thumbnail selector.
-- **Backend Model:**
-  - Current mock data provides placeholder image strings via `images` array or placeholder URLs (`https://placehold.co/800x600?text=Property`).
-  - Full multi-file upload is handled in Phase 3/4 via `IFileStorageService`.
-- **Client Strategy:**
-  - Uses `images` array with placeholder fallback when empty or during offline development.
+## Auth
+- `POST /api/Auth/refresh` — `{ refreshToken: string }` — `AuthResponseDto` (`{ token, expiresAt, user }`) — Silent JWT refresh before 60-minute session expiration
+- `POST /api/Auth/logout` — `{}` — `204 No Content` — Server-side JWT/session revocation on sign-out
 
----
+## Properties
+- `GET /api/Properties` (coordinates) — `PropertySearchParams` — `PropertyListItemDtoPagedResult` (currently omits `latitude`, `longitude`) — Interactive Map View pin clustering on `PropertiesListPage`
+- `GET /api/Properties/{publicId}` (nullable coordinates) — `{ publicId: string }` — `PropertyDetailsDto` (`latitude?: number | null`, `longitude?: number | null`) — Conditional Leaflet map pin on `PropertyDetailsPage` (falls back to address pill when null)
+- `POST /api/Properties/{publicId}/images` — `multipart/form-data` (`files: File[]`) — `PropertyImageItemDto[]` — Real multi-file photo upload in `PropertyFormStep3Photos` (currently uses preview stub)
 
-## 3. Real-Time Status Push (WebSockets / SignalR)
-- **Design Requirement:** Negotiation cards dynamically display status updates when counter-offers are submitted or accepted.
-- **Backend Model:**
-  - Current backend is standard REST with RowVersion concurrency detection (HTTP 409).
-- **Client Strategy:**
-  - TanStack Query polling / invalidation on window focus and optimistic action handlers.
-  - 409 conflict automatically maps to user-friendly refresh prompts: *"This item was just updated by another user. Please refresh."*
+## Offers
+- `PUT /api/Offers/{publicId}/withdraw` — `{ publicId: string }` — `OfferDetailsDto` — Seeker withdraw pending Round 1 offer action
+- `WS /hubs/offers` (SignalR / WebSocket) — `{ offerPublicId: string }` — `OfferDetailsDto` event payload — Real-time negotiation status & counter-offer push updates (currently handled via TanStack Query invalidation and HTTP `409 Conflict` refresh prompt)
 
----
+## Dashboard
+- `GET /api/Dashboard/owner` (extended metrics) — `{}` — `OwnerDashboardDto` (currently returns `totalProperties`, `availableProperties`, `pendingOffers`, `totalOffers` only) — Accepted deals count & listing performance breakdown on `OwnerDashboardPage`
 
-## 4. Seeker Offer Negotiation Endpoints & Timeline
-- **Design Requirement:** Seeker Offer Details (Screens 6 & 8) displays a complete negotiation audit timeline, latest offer price computation (`CounterPrice ?? InitialPrice`), and irreversible Accept / Reject actions.
-- **Backend Model:**
-  - `GET /api/Offers/mine` returns `OfferListItemDtoPagedResult`.
-  - `GET /api/Offers/{publicId}` returns `OfferDetailsDto` with `history: NegotiationHistoryItemDto[]`.
-  - `PUT /api/Offers/{publicId}/accept` and `PUT /api/Offers/{publicId}/reject` end negotiations.
-  - Concurrency is enforced via `rowVersion` (409 Conflict).
-- **Client Strategy:**
-  - Client implements `offersApi` with swappable `http` and `mock` adapters via `src/shared/api/flags.ts` (`apiFlags.useMockOffers`).
-  - Governed by pure function `getAllowedActions(offer, role, property)` covering all 24 state matrix combinations.
-  - In Round 2 (Countered), Seeker can only Accept or Reject (no counter input).
-  - Accepting a Sale listing immediately updates property status to `Sold` and disables all offer actions globally.
+## Admin
+- `GET /api/Admin/offers` — `{ page?: number, pageSize?: number, status?: OfferStatus }` — `OfferListItemDtoPagedResult` — Admin Audit: All Offers (`/admin/offers`, currently `useMockAdmin: true`)
+- `GET /api/Admin/properties` — `{ page?: number, pageSize?: number, status?: PropertyStatus }` — `PropertyListItemDtoPagedResult` — Admin property moderation & listing audit

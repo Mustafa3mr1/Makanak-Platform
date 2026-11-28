@@ -10,12 +10,17 @@ import { OfferStatusBadge } from './OfferStatusBadge';
 
 export interface OfferCardProps {
   offer: OfferListItemDto;
+  detailsBaseUrl?: string;
   className?: string;
 }
 
 const FALLBACK_IMAGE = 'https://placehold.co/800x600?text=Property';
 
-export const OfferCard: React.FC<OfferCardProps> = ({ offer, className = '' }) => {
+export const OfferCard: React.FC<OfferCardProps> = ({
+  offer,
+  detailsBaseUrl = '/seeker/offers',
+  className = '',
+}) => {
   const { t, i18n } = useTranslation();
 
   // Always compute and display latestPrice = CounterPrice ?? InitialPrice
@@ -91,7 +96,7 @@ export const OfferCard: React.FC<OfferCardProps> = ({ offer, className = '' }) =
           </span>
 
           <Link
-            to={`/seeker/offers/${offer.publicId}`}
+            to={`${detailsBaseUrl}/${offer.publicId}`}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary-soft text-primary-dark font-semibold text-xs hover:bg-primary hover:text-white transition-colors"
           >
             <span>{t('common.confirm')}</span>
