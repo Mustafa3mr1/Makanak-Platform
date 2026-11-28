@@ -5,6 +5,9 @@ import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute';
 import { GuestRoute } from '@/features/auth/components/GuestRoute';
 import { UiKitDemoPage } from '@/features/dev/UiKitDemoPage';
 import { ErrorDemoPage } from '@/features/dev/ErrorDemoPage';
+import { HomePage } from '@/features/properties/pages/HomePage';
+import { PropertiesListPage } from '@/features/properties/pages/PropertiesListPage';
+import { PropertyDetailsPage } from '@/features/properties/pages/PropertyDetailsPage';
 
 // Placeholder screen component for subsequent phases
 const PlaceholderScreen: React.FC<{ title: string; phase: string }> = ({ title, phase }) => (
@@ -26,15 +29,15 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <PlaceholderScreen title="Home: Hero Search & Featured Properties" phase="2" />,
+        element: <HomePage />,
       },
       {
         path: 'properties',
-        element: <PlaceholderScreen title="Browse Properties & Filters" phase="2" />,
+        element: <PropertiesListPage />,
       },
       {
         path: 'properties/:publicId',
-        element: <PlaceholderScreen title="Property Details & Offer Modal" phase="2" />,
+        element: <PropertyDetailsPage />,
       },
       {
         path: '_kit',
