@@ -8,6 +8,10 @@ export type PropertyType = Schemas['PropertyType'];
 export type ListingType = Schemas['ListingType'];
 export type OfferStatus = Schemas['OfferStatus'];
 export type UserType = Schemas['UserType'];
+export type NegotiationActionType = Schemas['NegotiationActionType'];
+
+// Property Query Params
+export type PropertySearchParams = NonNullable<paths['/api/Properties']['get']['parameters']['query']>;
 
 // Auth DTOs
 export type RegisterRequestDto = Schemas['RegisterRequestDto'];
