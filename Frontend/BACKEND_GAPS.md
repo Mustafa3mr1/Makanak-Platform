@@ -32,3 +32,18 @@ This document tracks any fields or capabilities present in the UI/UX design (`UI
 - **Client Strategy:**
   - TanStack Query polling / invalidation on window focus and optimistic action handlers.
   - 409 conflict automatically maps to user-friendly refresh prompts: *"This item was just updated by another user. Please refresh."*
+
+---
+
+## 4. Seeker Offer Negotiation Endpoints & Timeline
+- **Design Requirement:** Seeker Offer Details (Screens 6 & 8) displays a complete negotiation audit timeline, latest offer price computation (`CounterPrice ?? InitialPrice`), and irreversible Accept / Reject actions.
+- **Backend Model:**
+  - `GET /api/Offers/mine` returns `OfferListItemDtoPagedResult`.
+  - `GET /api/Offers/{publicId}` returns `OfferDetailsDto` with `history: NegotiationHistoryItemDto[]`.
+  - `PUT /api/Offers/{publicId}/accept` and `PUT /api/Offers/{publicId}/reject` end negotiations.
+  - Concurrency is enforced via `rowVersion` (409 Conflict).
+- **Client Strategy:**
+  - Client implements `offersApi` with swappable `http` and `mock` adapters via `src/shared/api/flags.ts` (`apiFlags.useMockOffers`).
+  - Governed by pure function `getAllowedActions(offer, role, property)` covering all 24 state matrix combinations.
+  - In Round 2 (Countered), Seeker can only Accept or Reject (no counter input).
+  - Accepting a Sale listing immediately updates property status to `Sold` and disables all offer actions globally.

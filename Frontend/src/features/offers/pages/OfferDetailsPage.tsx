@@ -1,0 +1,184 @@
+import React, { useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { ChevronRight, ArrowLeft, AlertCircle, Building2 } from 'lucide-react';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { Button } from '@/shared/ui/Button';
+import { Card } from '@/shared/ui/Card';
+import { useToast } from '@/shared/ui/ToastContext';
+import { formatEgp } from '@/shared/lib/formatters';
+import { useAuthStore } from '@/features/auth/store/authStore';
+import { useOffer, useAcceptOffer, useRejectOffer } from '../hooks/useOffers';
+import { getAllowedActions, computeLatestOfferPrice } from '../rules/negotiationEngine';
+import { OfferStatusBadge } from '../components/OfferStatusBadge';
+import { NegotiationTimeline } from '../components/NegotiationTimeline';
+import { NegotiationActionModal } from '../components/NegotiationActionModal';
+
+export const OfferDetailsPage: React.FC = () => {
+  const { publicId } = useParams<{ publicId: string }>();
+  const { t, i18n } = useTranslation();
+  const { user } = useAuthStore();
+  const { success, error: showError } = useToast();
+
+  const { data: offer, isLoading, isError, refetch } = useOffer(publicId);
+  const acceptMutation = useAcceptOffer();
+  const rejectMutation = useRejectOffer();
+
+  const [confirmAction, setConfirmAction] = useState<'accept' | 'reject' | null>(null);
+
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+        <Skeleton className="w-1/3 h-6 rounded" />
+        <Skeleton className="w-full h-48 rounded-2xl" />
+        <Skeleton className="w-full h-64 rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (isError || !offer) {
+    return (
+      <div className="max-w-md mx-auto py-16 px-4 text-center space-y-4">
+        <AlertCircle className="w-12 h-12 text-error mx-auto" />
+        <h2 className="text-xl font-bold text-text-primary">{t('common.errorOccurred')}</h2>
+        <Link to="/seeker/offers">
+          <Button variant="secondary" leftIcon={<ArrowLeft className="w-4 h-4 rtl-mirror" />}>
+            {t('nav.offerHistory')}
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  // Derive allowed actions strictly via pure negotiationEngine function
+  const allowedActions = getAllowedActions(offer, user?.userType || 'Seeker', offer.property);
+  const latestPrice = computeLatestOfferPrice(offer.latestPrice, offer.myOfferPrice);
+  const isPropertySold = offer.property?.status === 'Sold';
+
+  const handleConfirmAction = async () => {
+    if (!publicId || !confirmAction) return;
+    try {
+      if (confirmAction === 'accept') {
+        await acceptMutation.mutateAsync(publicId);
+        success(t('common.success'), 'Offer accepted successfully.');
+      } else {
+        await rejectMutation.mutateAsync(publicId);
+        success(t('common.success'), 'Offer rejected.');
+      }
+      setConfirmAction(null);
+      refetch();
+    } catch (err: unknown) {
+      const apiErr = err as { detail?: string };
+      showError(apiErr?.detail || t('common.errorOccurred'));
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      {/* Breadcrumbs */}
+      <nav className="flex items-center gap-2 text-xs text-text-secondary">
+        <Link to="/seeker" className="hover:text-primary transition-colors">
+          {t('nav.dashboard')}
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 rtl-mirror text-text-muted" />
+        <Link to="/seeker/offers" className="hover:text-primary transition-colors">
+          {t('nav.offerHistory')}
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 rtl-mirror text-text-muted" />
+        <span className="text-text-primary font-medium truncate max-w-xs">
+          {offer.property?.title || 'Offer Details'}
+        </span>
+      </nav>
+
+      {/* Property & Offer Summary Card */}
+      <Card className="p-6 border border-line bg-surface space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-line">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <OfferStatusBadge status={offer.status} roundNumber={offer.roundNumber} />
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-text-secondary border border-line">
+                {t('negotiation.roundOf', { current: offer.roundNumber ?? 1, max: 2 })}
+              </span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-text-primary">
+              {offer.property?.title}
+            </h1>
+          </div>
+
+          {offer.property?.publicId && (
+            <Link to={`/properties/${offer.property.publicId}`}>
+              <Button variant="secondary" size="sm" leftIcon={<Building2 className="w-4 h-4" />}>
+                View Property
+              </Button>
+            </Link>
+          )}
+        </div>
+
+        {/* Pricing Summary */}
+        <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-line">
+          <div>
+            <span className="text-xs text-text-secondary block mb-1">
+              {t('negotiation.initialOffer')}
+            </span>
+            <span className="text-base font-bold text-text-primary">
+              {formatEgp(offer.myOfferPrice, i18n.language)}
+            </span>
+          </div>
+          <div>
+            <span className="text-xs text-text-secondary block mb-1">
+              {t('negotiation.latestPrice')}
+            </span>
+            <span className="text-2xl font-extrabold text-primary">
+              {formatEgp(latestPrice, i18n.language)}
+            </span>
+          </div>
+        </div>
+
+        {/* Sold Lockout Banner */}
+        {isPropertySold && (
+          <div className="p-4 rounded-xl bg-slate-100 border border-line flex items-center gap-3 text-xs font-medium text-text-secondary">
+            <AlertCircle className="w-5 h-5 text-text-muted shrink-0" />
+            <span>{t('negotiation.soldBanner')}</span>
+          </div>
+        )}
+
+        {/* Action Buttons (Governed strictly by getAllowedActions) */}
+        {!isPropertySold && allowedActions.length > 0 && (
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+            {allowedActions.includes('reject') && (
+              <Button
+                variant="danger"
+                size="md"
+                onClick={() => setConfirmAction('reject')}
+              >
+                {t('negotiation.reject')}
+              </Button>
+            )}
+            {allowedActions.includes('accept') && (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => setConfirmAction('accept')}
+              >
+                {t('negotiation.accept')}
+              </Button>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {/* Negotiation History & Audit Timeline */}
+      <NegotiationTimeline history={offer.history} />
+
+      {/* Irreversible Action Confirmation Modal */}
+      <NegotiationActionModal
+        isOpen={confirmAction !== null}
+        onClose={() => setConfirmAction(null)}
+        action={confirmAction}
+        onConfirm={handleConfirmAction}
+        isSubmitting={acceptMutation.isPending || rejectMutation.isPending}
+        latestPrice={latestPrice}
+      />
+    </div>
+  );
+};

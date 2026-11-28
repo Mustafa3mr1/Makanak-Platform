@@ -50,12 +50,17 @@ export const Sidebar: React.FC = () => {
       ? [
           {
             to: '/dashboard/seeker',
-            label: t('dashboard.offerHistory', 'Offer History'),
+            label: t('nav.dashboard', 'Dashboard'),
+            icon: <Home className="w-5 h-5" />,
+          },
+          {
+            to: '/seeker/offers',
+            label: t('nav.offerHistory', 'Offer History'),
             icon: <Inbox className="w-5 h-5" />,
           },
           {
             to: '/properties',
-            label: t('dashboard.exploreProperties', 'Explore'),
+            label: t('nav.properties', 'Explore Properties'),
             icon: <Building2 className="w-5 h-5" />,
           },
         ]
