@@ -154,7 +154,8 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
         using var scope = app.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<Makanak.Infrastructure.Data.ApplicationDbContext>();
         var userManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Makanak.Domain.Entities.ApplicationUser>>();
-        await Makanak.Infrastructure.Data.DevDataSeeder.SeedAsync(dbContext, userManager);
+        var roleManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole<long>>>();
+        await Makanak.Infrastructure.Data.DevDataSeeder.SeedAsync(dbContext, userManager, roleManager);
     }
 }
 

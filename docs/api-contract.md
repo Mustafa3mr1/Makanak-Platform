@@ -282,13 +282,100 @@ Returns negotiation pipeline metrics for the authenticated Seeker.
 
 ---
 
+### 3.5 Administration (`/api/admin`) `[Authorize(Roles = "Admin")]`
+
+All admin endpoints require a JWT whose role claim is `Admin`.
+- Unauthenticated calls return `401 Unauthorized`.
+- Authenticated `Owner` / `Seeker` callers return `403 Forbidden`.
+- All identifiers are external `Guid publicId`s; unknown identifiers return `404 Not Found`.
+- Error responses follow the RFC 7807 `ProblemDetails` shape described in section 2.
+
+**Seeded QA account (Development only):** `admin@makanak.com` / `Admin@12345`.
+`DevDataSeeder` ensures the `Admin` Identity role exists, creates this account if missing, and assigns it to the role.
+
+#### `GET /api/admin/dashboard`
+Platform-wide KPI snapshot.
+- **Response**: `200 OK`
+  ```json
+  {
+    "totalUsers": 5,
+    "activeListings": 12,
+    "totalOffers": 4,
+    "completedDeals": 1
+  }
+  ```
+
+#### `GET /api/admin/users`
+Paged user directory.
+- **Query Parameters**: `role` (`Owner` | `Seeker` | `Admin`), `search` (name/email), `page` (default 1), `pageSize` (default 12, max 50).
+- **Response**: `200 OK` -> `PagedResult<AdminUserItemDto>`
+  ```json
+  {
+    "items": [
+      {
+        "publicId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "fullName": "Makanak Admin",
+        "email": "admin@makanak.com",
+        "userType": "Admin",
+        "isActive": true,
+        "createdAt": "2026-11-24T16:35:26Z"
+      }
+    ],
+    "page": 1,
+    "pageSize": 12,
+    "totalCount": 1,
+    "totalPages": 1
+  }
+  ```
+
+#### `PUT /api/admin/users/{publicId:guid}/toggle-status`
+Suspends or reactivates an account. Suspended users receive `401` on login.
+- **Response**: `200 OK` -> `AdminUserItemDto`
+- **Guardrail**: an administrator cannot deactivate their own account (`400 Bad Request`, code `forbidden_action`).
+
+#### `GET /api/admin/properties`
+Paged property moderation list (soft-deleted rows are excluded).
+- **Query Parameters**: `status` (`Available` | `Pending` | `Sold`), `search` (title/city/owner), `page`, `pageSize`.
+- **Response**: `200 OK` -> `PagedResult<AdminPropertyItemDto>`
+
+#### `PUT /api/admin/properties/{publicId:guid}/toggle-visibility`
+Hides or re-approves a listing. Hidden properties are excluded from public search, public detail lookup, and new offers without deleting negotiation history.
+- **Response**: `200 OK` -> `AdminPropertyItemDto` (`isHidden` reflects the new state).
+
+#### `GET /api/admin/offers`
+Paged offers overview / audit trail, including the latest negotiation action.
+- **Query Parameters**: `status` (`Pending` | `Countered` | `Accepted` | `Rejected`), `search` (property title/seeker name), `page`, `pageSize`.
+- **Response**: `200 OK` -> `PagedResult<AdminOfferAuditItemDto>`
+  ```json
+  {
+    "items": [
+      {
+        "publicId": "8a1d3e2c-4b5f-5092-ac23-69f2d7b34502",
+        "action": "Countered",
+        "actorName": "Ahmed El-Sayed",
+        "actorRole": "Owner",
+        "targetTitle": "Modern Apartment in New Cairo",
+        "price": 12200000.00,
+        "status": "Countered",
+        "createdAt": "2026-11-27T15:45:00Z"
+      }
+    ],
+    "page": 1,
+    "pageSize": 12,
+    "totalCount": 1,
+    "totalPages": 1
+  }
+  ```
+
+---
+
 ## 4. Phase 2 Out-of-Scope Items
 
 The following features were intentionally excluded from Phase 2 scope as approved:
-1. Admin management endpoints and dashboards.
-2. Favorites / Wishlist / Bookmarking.
-3. Property view counter / click tracking.
-4. Phone-number login or SMS OTP.
-5. JWT Refresh tokens (sliding session expiration).
-6. Email confirmation flow.
-7. Real-time web socket / SignalR notifications and in-app chat.
+1. Favorites / Wishlist / Bookmarking.
+2. Property view counter / click tracking.
+3. Phone-number login or SMS OTP.
+4. JWT Refresh tokens (sliding session expiration).
+5. Email confirmation flow.
+6. Real-time web socket / SignalR notifications and in-app chat.
+7. Admin analytics export / bulk moderation tooling beyond the MVP endpoints in section 3.5.

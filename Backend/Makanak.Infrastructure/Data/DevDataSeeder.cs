@@ -9,17 +9,26 @@ namespace Makanak.Infrastructure.Data;
 /// Seeds realistic development data for testing and UI alignment.
 /// Runs only in Development environment when configured.
 /// Documented credentials:
-/// - Owner 1: owner1@makanak.com / Owner@12345
-/// - Owner 2: owner2@makanak.com / Owner@12345
+/// - Admin:    admin@makanak.com / Admin@12345
+/// - Owner 1:  owner1@makanak.com / Owner@12345
+/// - Owner 2:  owner2@makanak.com / Owner@12345
 /// - Seeker 1: seeker1@makanak.com / Seeker@12345
 /// - Seeker 2: seeker2@makanak.com / Seeker@12345
 /// </summary>
 public static class DevDataSeeder
 {
+    private const string AdminEmail = "admin@makanak.com";
+    private const string AdminPassword = "Admin@12345";
+
     public static async Task SeedAsync(
         ApplicationDbContext context,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<long>> roleManager)
     {
+        // 0. Ensure Identity roles exist and seed the default Admin (idempotent).
+        await EnsureIdentityRolesAsync(roleManager);
+        await EnsureDefaultAdminAsync(userManager);
+
         // Check if database is already seeded
         if (await context.Properties.IgnoreQueryFilters().AnyAsync())
             return;
@@ -110,5 +119,46 @@ public static class DevDataSeeder
         context.NegotiationHistories.Add(NegotiationHistory.Record(o4.Id, owner1.Id, NegotiationActionType.Rejected, 30000m, o4.RoundNumber, DateTime.UtcNow.AddHours(-6)));
 
         await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureIdentityRolesAsync(RoleManager<IdentityRole<long>> roleManager)
+    {
+        foreach (var roleName in new[]
+                 {
+                     nameof(UserType.Owner),
+                     nameof(UserType.Seeker),
+                     nameof(UserType.Admin)
+                 })
+        {
+            if (!await roleManager.RoleExistsAsync(roleName))
+            {
+                var roleResult = await roleManager.CreateAsync(new IdentityRole<long>(roleName));
+                if (!roleResult.Succeeded)
+                {
+                    var errors = string.Join("; ", roleResult.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"Failed to seed Identity role '{roleName}': {errors}");
+                }
+            }
+        }
+    }
+
+    private static async Task EnsureDefaultAdminAsync(UserManager<ApplicationUser> userManager)
+    {
+        var admin = await userManager.FindByEmailAsync(AdminEmail);
+        if (admin is null)
+        {
+            admin = ApplicationUser.Create(AdminEmail, "Makanak Admin", UserType.Admin, "+201000000000");
+            var createResult = await userManager.CreateAsync(admin, AdminPassword);
+            if (!createResult.Succeeded)
+            {
+                var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
+                throw new InvalidOperationException($"Failed to seed default admin: {errors}");
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(admin, nameof(UserType.Admin)))
+        {
+            await userManager.AddToRoleAsync(admin, nameof(UserType.Admin));
+        }
     }
 }

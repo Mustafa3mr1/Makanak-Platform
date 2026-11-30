@@ -70,6 +70,9 @@ public sealed class AuthService : IAuthService
         if (!passwordValid)
             throw new AuthException(invalidCredentialsMessage);
 
+        if (!user.IsActive)
+            throw new AuthException("This account has been suspended. Please contact support.");
+
         var (token, expiresAt) = _jwtTokenService.GenerateToken(user);
         var userProfile = new UserProfileDto(
             user.PublicId,

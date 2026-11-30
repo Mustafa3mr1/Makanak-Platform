@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
+using Makanak.Application.DTOs.Admin;
 using Makanak.Application.DTOs.Properties;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
@@ -39,10 +40,10 @@ public sealed class PropertyRepository : IPropertyRepository
         PropertyFilterQueryDto filter,
         CancellationToken cancellationToken = default)
     {
-        // Public listings: Available only, non-deleted (guaranteed by query filter)
+        // Public listings: Available and visible only (soft-delete handled by query filter)
         var query = _context.Properties
             .AsNoTracking()
-            .Where(p => p.Status == PropertyStatus.Available);
+            .Where(p => p.Status == PropertyStatus.Available && !p.IsHidden);
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
@@ -182,6 +183,65 @@ public sealed class PropertyRepository : IPropertyRepository
         int soldCount = sold.FirstOrDefault(x => x.ListingType == ListingType.Sale)?.Count ?? 0;
         int rentedCount = sold.FirstOrDefault(x => x.ListingType == ListingType.Rent)?.Count ?? 0;
         return (soldCount, rentedCount);
+    }
+
+    public async Task<PagedResult<AdminPropertyItemDto>> GetAdminPagedPropertiesAsync(
+        PropertyStatus? status,
+        string? search,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Properties
+            .AsNoTracking()
+            .Include(p => p.Owner)
+            .AsQueryable();
+
+        if (status.HasValue)
+            query = query.Where(p => p.Status == status.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(p =>
+                p.Title.ToLower().Contains(term) ||
+                p.City.ToLower().Contains(term) ||
+                p.Owner.FullName.ToLower().Contains(term));
+        }
+
+        query = query.OrderByDescending(p => p.CreatedAt);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        page = page <= 0 ? 1 : page;
+        pageSize = pageSize <= 0
+            ? PagedResult<AdminPropertyItemDto>.DefaultPageSize
+            : Math.Min(pageSize, PagedResult<AdminPropertyItemDto>.MaxPageSize);
+
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(p => new AdminPropertyItemDto(
+                p.PublicId,
+                p.Title,
+                p.City,
+                p.ListingType,
+                p.PropertyType,
+                p.Status,
+                p.Price,
+                p.AreaSqm,
+                p.Owner.FullName,
+                p.IsHidden,
+                p.CreatedAt))
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<AdminPropertyItemDto>(items, totalCount, page, pageSize);
+    }
+
+    public async Task<int> CountActiveListingsAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Properties
+            .AsNoTracking()
+            .CountAsync(p => p.Status == PropertyStatus.Available && !p.IsHidden, cancellationToken);
     }
 
     public async Task AddAsync(Property property, CancellationToken cancellationToken = default)
