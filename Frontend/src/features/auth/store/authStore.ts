@@ -41,7 +41,7 @@ const getInitialState = (): { token: string | null; expiresAt: string | null; us
 
 const initialSession = getInitialState();
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   token: initialSession.token,
   expiresAt: initialSession.expiresAt,
   user: initialSession.user,
@@ -67,6 +67,19 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: () => {
+    const token = get().token;
+    if (token && typeof fetch === 'function') {
+      const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+      try {
+        void fetch(`${baseUrl}/api/Auth/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => undefined);
+      } catch {
+        // Best-effort only: local session must always be cleared.
+      }
+    }
+
     try {
       storage()?.removeItem(STORAGE_KEY);
     } catch (e) {

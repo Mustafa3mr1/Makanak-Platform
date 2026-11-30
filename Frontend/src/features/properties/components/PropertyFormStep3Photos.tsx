@@ -1,43 +1,66 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UseFormReturn } from 'react-hook-form';
 import { UploadCloud, Image as ImageIcon, X } from 'lucide-react';
+import type { PropertyImageItemDto } from '@/shared/api/types';
 import type { PropertyFormData } from './PropertyFormStep1Basic';
 import { formatEgp, formatArea } from '@/shared/lib/formatters';
 
-const SAMPLE_PHOTO = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80';
+const MAX_IMAGES = 10;
 
 export const PropertyFormStep3Photos: React.FC<{
   form: UseFormReturn<PropertyFormData>;
-}> = ({ form }) => {
+  files: File[];
+  onFilesChange: (files: File[]) => void;
+  existingImages?: PropertyImageItemDto[];
+}> = ({ form, files, onFilesChange, existingImages = [] }) => {
   const { t, i18n } = useTranslation();
   const { watch } = form;
   const values = watch();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [previews, setPreviews] = useState<string[]>([]);
 
-  const [previewImages, setPreviewImages] = useState<string[]>([SAMPLE_PHOTO]);
+  useEffect(() => {
+    const urls = files.map((file) =>
+      typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+        ? URL.createObjectURL(file)
+        : ''
+    );
+    setPreviews(urls);
+    return () => {
+      urls.forEach((url) => {
+        if (url && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+      });
+    };
+  }, [files]);
 
-  const handleAddSample = () => {
-    if (previewImages.length < 5) {
-      setPreviewImages((prev) => [
-        ...prev,
-        `https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80&sig=${prev.length}`,
-      ]);
-    }
+  const handleSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files ?? []);
+    onFilesChange([...files, ...selected].slice(0, MAX_IMAGES));
+    event.target.value = '';
   };
 
-  const handleRemove = (idx: number) => {
-    setPreviewImages((prev) => prev.filter((_, i) => i !== idx));
+  const handleRemove = (index: number) => {
+    onFilesChange(files.filter((_, i) => i !== index));
   };
 
   return (
     <div className="space-y-6">
-      {/* Upload Dropzone Stub */}
+      {/* Upload Dropzone */}
       <div className="space-y-2">
         <label className="block text-sm font-semibold text-text-primary">
           {t('property.uploadImages')}
         </label>
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={handleSelect}
+        />
         <div
-          onClick={handleAddSample}
+          onClick={() => inputRef.current?.click()}
           className="border-2 border-dashed border-line hover:border-primary rounded-2xl p-6 text-center cursor-pointer transition-colors bg-slate-50/50 hover:bg-blue-50/20"
         >
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-primary flex items-center justify-center mx-auto mb-3">
@@ -52,27 +75,51 @@ export const PropertyFormStep3Photos: React.FC<{
         </div>
       </div>
 
-      {/* Photo Previews */}
-      {previewImages.length > 0 && (
+      {/* Existing Photos (edit mode) */}
+      {existingImages.length > 0 && (
         <div className="space-y-2">
           <span className="text-xs font-semibold text-text-secondary block">
-            {t('property.uploadedPhotosCount', { count: previewImages.length })}
+            {t('property.uploadedPhotosCount', { count: existingImages.length })}
           </span>
           <div className="flex flex-wrap gap-3">
-            {previewImages.map((src, idx) => (
+            {existingImages.map((image) => (
               <div
-                key={idx}
+                key={image.publicId}
+                className="relative w-24 h-20 rounded-xl overflow-hidden border border-line"
+              >
+                <img src={image.url ?? undefined} alt="Property" className="w-full h-full object-cover" />
+                {image.isPrimary && (
+                  <span className="absolute bottom-1 inset-x-1 text-[9px] bg-primary text-white text-center rounded font-semibold py-0.5">
+                    {t('property.primaryBadge')}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* New Photo Previews */}
+      {files.length > 0 && (
+        <div className="space-y-2">
+          <span className="text-xs font-semibold text-text-secondary block">
+            {t('property.uploadedPhotosCount', { count: files.length })}
+          </span>
+          <div className="flex flex-wrap gap-3">
+            {files.map((file, index) => (
+              <div
+                key={`${file.name}-${index}`}
                 className="relative w-24 h-20 rounded-xl overflow-hidden border border-line group"
               >
-                <img src={src} alt="Property" className="w-full h-full object-cover" />
+                <img src={previews[index]} alt="Property" className="w-full h-full object-cover" />
                 <button
                   type="button"
-                  onClick={() => handleRemove(idx)}
+                  onClick={() => handleRemove(index)}
                   className="absolute top-1 end-1 w-5 h-5 rounded-full bg-slate-900/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 >
                   <X className="w-3 h-3" />
                 </button>
-                {idx === 0 && (
+                {index === 0 && existingImages.length === 0 && (
                   <span className="absolute bottom-1 inset-x-1 text-[9px] bg-primary text-white text-center rounded font-semibold py-0.5">
                     {t('property.primaryBadge')}
                   </span>

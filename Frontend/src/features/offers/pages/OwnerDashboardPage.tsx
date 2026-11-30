@@ -2,7 +2,18 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, PlusCircle, Clock, CheckCircle2, Inbox, ArrowRight } from 'lucide-react';
+import {
+  Building2,
+  PlusCircle,
+  Clock,
+  CheckCircle2,
+  Inbox,
+  ArrowRight,
+  TrendingUp,
+  Home,
+  Key,
+  XCircle,
+} from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -52,61 +63,33 @@ export const OwnerDashboardPage: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4 border border-line bg-surface flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-              {t('dashboard.totalProperties')}
-            </span>
-            <span className="text-xl font-bold text-text-primary">
-              {statsLoading ? '—' : stats?.totalProperties ?? 0}
-            </span>
-          </div>
-        </Card>
-
-        <Card className="p-4 border border-line bg-surface flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-success-soft text-success flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-              {t('dashboard.availableProperties')}
-            </span>
-            <span className="text-xl font-bold text-success-text">
-              {statsLoading ? '—' : stats?.availableProperties ?? 0}
-            </span>
-          </div>
-        </Card>
-
-        <Card className="p-4 border border-line bg-surface flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-warning-soft text-warning-text flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-              {t('dashboard.pendingOffers')}
-            </span>
-            <span className="text-xl font-bold text-warning-text">
-              {statsLoading ? '—' : stats?.pendingOffers ?? 0}
-            </span>
-          </div>
-        </Card>
-
-        <Card className="p-4 border border-line bg-surface flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-            <Inbox className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-              {t('dashboard.totalOffers')}
-            </span>
-            <span className="text-xl font-bold text-purple-600">
-              {statsLoading ? '—' : stats?.totalOffers ?? 0}
-            </span>
-          </div>
-        </Card>
+        {[
+          { label: t('dashboard.totalProperties'), value: stats?.totalProperties, icon: Building2, iconClass: 'bg-blue-50 text-primary', valueClass: 'text-text-primary' },
+          { label: t('dashboard.availableProperties'), value: stats?.availableProperties, icon: CheckCircle2, iconClass: 'bg-success-soft text-success', valueClass: 'text-success-text' },
+          { label: t('dashboard.pendingOffers'), value: stats?.pendingOffers, icon: Clock, iconClass: 'bg-warning-soft text-warning-text', valueClass: 'text-warning-text' },
+          { label: t('dashboard.totalOffers'), value: stats?.totalOffers, icon: Inbox, iconClass: 'bg-purple-50 text-purple-600', valueClass: 'text-purple-600' },
+          { label: t('dashboard.acceptedOffers'), value: stats?.acceptedDeals, icon: TrendingUp, iconClass: 'bg-emerald-50 text-emerald-600', valueClass: 'text-emerald-600' },
+          { label: t('dashboard.soldProperties'), value: stats?.soldProperties, icon: Home, iconClass: 'bg-indigo-50 text-indigo-600', valueClass: 'text-indigo-600' },
+          { label: t('dashboard.rentedProperties'), value: stats?.rentedProperties, icon: Key, iconClass: 'bg-cyan-50 text-cyan-600', valueClass: 'text-cyan-600' },
+          { label: t('dashboard.rejectedOffers'), value: stats?.rejectedOffers, icon: XCircle, iconClass: 'bg-rose-50 text-rose-600', valueClass: 'text-rose-600' },
+        ].map((metric) => {
+          const Icon = metric.icon;
+          return (
+            <Card key={metric.label} className="p-4 border border-line bg-surface flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${metric.iconClass}`}>
+                <Icon className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-[11px] text-text-secondary uppercase font-semibold block">
+                  {metric.label}
+                </span>
+                <span className={`text-xl font-bold ${metric.valueClass}`}>
+                  {statsLoading ? '—' : metric.value ?? 0}
+                </span>
+              </div>
+            </Card>
+          );
+        })}
       </div>
 
       {/* Recent Incoming Offers */}

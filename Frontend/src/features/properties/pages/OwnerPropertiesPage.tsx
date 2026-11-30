@@ -17,7 +17,8 @@ const FALLBACK_IMAGE = 'https://placehold.co/800x600?text=Property';
 
 export const OwnerPropertiesPage: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const { data: properties, isLoading, isError, refetch } = useMyProperties();
+  const { data: propertiesPage, isLoading, isError, refetch } = useMyProperties();
+  const properties = propertiesPage?.items ?? [];
   const deleteMutation = useDeleteProperty();
   const { success: showSuccess, error: showError } = useToast();
 
@@ -77,7 +78,7 @@ export const OwnerPropertiesPage: React.FC = () => {
       )}
 
       {/* Empty State */}
-      {!isLoading && !isError && (!properties || properties.length === 0) && (
+      {!isLoading && !isError && properties.length === 0 && (
         <EmptyState
           title={t('property.noOwnerPropertiesTitle')}
           description={t('property.noOwnerPropertiesDesc')}
@@ -87,7 +88,7 @@ export const OwnerPropertiesPage: React.FC = () => {
       )}
 
       {/* Properties Grid */}
-      {!isLoading && properties && properties.length > 0 && (
+      {!isLoading && properties.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {properties.map((prop) => {
             const statusBadge = getPropertyStatusBadge(prop.status, prop.listingType, t);

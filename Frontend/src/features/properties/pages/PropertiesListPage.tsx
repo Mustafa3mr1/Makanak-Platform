@@ -24,7 +24,7 @@ export const PropertiesListPage: React.FC = () => {
   const currentPage = filters.Page || 1;
 
   // Find first property with coordinates for map view
-  const pinnedProperty = items.find((p) => (p as { latitude?: number }).latitude != null);
+  const pinnedProperty = items.find((p) => p.latitude != null && p.longitude != null);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
@@ -113,8 +113,8 @@ export const PropertiesListPage: React.FC = () => {
             /* Map View */
             <div className="space-y-6">
               <PropertyMap
-                latitude={(pinnedProperty as { latitude?: number })?.latitude || 30.0444}
-                longitude={(pinnedProperty as { longitude?: number })?.longitude || 31.2357}
+                latitude={pinnedProperty?.latitude ?? 30.0444}
+                longitude={pinnedProperty?.longitude ?? 31.2357}
                 title={pinnedProperty?.title || 'Properties in Egypt'}
                 address={pinnedProperty?.city || 'Cairo, Egypt'}
               />

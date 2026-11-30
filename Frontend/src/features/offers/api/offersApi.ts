@@ -16,6 +16,7 @@ export interface OffersApi {
   counter(publicId: string, dto: CounterOfferRequestDto): Promise<OfferDetailsDto>;
   accept(publicId: string): Promise<OfferDetailsDto>;
   reject(publicId: string): Promise<OfferDetailsDto>;
+  withdraw(publicId: string, rowVersion?: string): Promise<OfferDetailsDto>;
 }
 
 export const httpOffersApi: OffersApi = {
@@ -55,6 +56,13 @@ export const httpOffersApi: OffersApi = {
 
   async reject(publicId) {
     const response = await apiClient.put<OfferDetailsDto>(`/api/Offers/${publicId}/reject`);
+    return response.data;
+  },
+
+  async withdraw(publicId, rowVersion) {
+    const response = await apiClient.put<OfferDetailsDto>(`/api/Offers/${publicId}/withdraw`, {
+      rowVersion: rowVersion ?? null,
+    });
     return response.data;
   },
 };
@@ -162,6 +170,10 @@ export const mockOffersApi: OffersApi = {
     });
     return offer;
   },
+
+  async withdraw(publicId) {
+    return mockOffersApi.reject(publicId);
+  },
 };
 
 export const offersApi: OffersApi = {
@@ -222,5 +234,10 @@ export const offersApi: OffersApi = {
   async reject(id) {
     if (apiFlags.useMockOffers) return mockOffersApi.reject(id);
     return httpOffersApi.reject(id);
+  },
+
+  async withdraw(id, rowVersion) {
+    if (apiFlags.useMockOffers) return mockOffersApi.withdraw(id);
+    return httpOffersApi.withdraw(id, rowVersion);
   },
 };

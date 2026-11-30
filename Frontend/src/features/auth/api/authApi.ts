@@ -9,6 +9,7 @@ import type {
 export interface AuthApi {
   login(dto: LoginRequestDto): Promise<AuthResponseDto>;
   register(dto: RegisterRequestDto): Promise<AuthResponseDto>;
+  logout(): Promise<void>;
 }
 
 export const httpAuthApi: AuthApi = {
@@ -20,6 +21,10 @@ export const httpAuthApi: AuthApi = {
   async register(dto) {
     const response = await apiClient.post<AuthResponseDto>('/api/Auth/register', dto);
     return response.data;
+  },
+
+  async logout() {
+    await apiClient.post('/api/Auth/logout');
   },
 };
 
@@ -52,6 +57,8 @@ export const mockAuthApi: AuthApi = {
       },
     };
   },
+
+  async logout() {},
 };
 
 export const authApi: AuthApi = {
@@ -75,5 +82,10 @@ export const authApi: AuthApi = {
       if (error?.status === 0 || error?.status === 404) return mockAuthApi.register(dto);
       throw err;
     }
+  },
+
+  async logout() {
+    if (apiFlags.useMockAuth) return mockAuthApi.logout();
+    return httpAuthApi.logout();
   },
 };
