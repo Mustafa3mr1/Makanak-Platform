@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi;
 using Makanak.Application.Validators;
 using Makanak.Domain.Exceptions;
@@ -139,8 +140,12 @@ app.UseExceptionHandler(errorApp =>
     });
 });
 
-// Configure HTTP request pipeline
-if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+// Configure Swagger UI: always in Development/Testing, and in Production when explicitly enabled.
+var enableSwagger = app.Environment.IsDevelopment()
+    || app.Environment.IsEnvironment("Testing")
+    || app.Configuration.GetValue<bool>("EnableSwagger");
+
+if (enableSwagger)
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
@@ -148,16 +153,36 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Makanak API v1");
         c.RoutePrefix = string.Empty; // Swagger UI served at app root
     });
-
-    if (app.Configuration.GetValue<bool>("Seed:Enabled"))
-    {
-        using var scope = app.Services.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<Makanak.Infrastructure.Data.ApplicationDbContext>();
-        var userManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Makanak.Domain.Entities.ApplicationUser>>();
-        var roleManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole<long>>>();
-        await Makanak.Infrastructure.Data.DevDataSeeder.SeedAsync(dbContext, userManager, roleManager);
-    }
 }
+
+// Seed reference data when explicitly enabled. DevDataSeeder is idempotent, so it
+// only creates roles, the default admin, and sample data when the database is empty.
+// Testing is excluded so integration tests fully control their own data.
+var seedDatabase = app.Configuration.GetValue<bool>("SeedDatabaseOnStartup")
+    && !app.Environment.IsEnvironment("Testing");
+
+if (seedDatabase)
+{
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<Makanak.Infrastructure.Data.ApplicationDbContext>();
+    var userManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Makanak.Domain.Entities.ApplicationUser>>();
+    var roleManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole<long>>>();
+    await Makanak.Infrastructure.Data.DevDataSeeder.SeedAsync(dbContext, userManager, roleManager);
+}
+
+// Ensure the web root and uploads directory exist before static files are served so
+// property image uploads never fail on a fresh deployment. When wwwroot is absent,
+// WebRootPath is null and the static-file middleware would otherwise use a NullFileProvider.
+var webRootPath = app.Environment.WebRootPath
+    ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+
+if (string.IsNullOrWhiteSpace(app.Environment.WebRootPath))
+{
+    app.Environment.WebRootPath = webRootPath;
+    app.Environment.WebRootFileProvider = new PhysicalFileProvider(webRootPath);
+}
+
+Directory.CreateDirectory(Path.Combine(webRootPath, "uploads"));
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
