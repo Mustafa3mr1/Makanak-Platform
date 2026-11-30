@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Properties;
@@ -107,7 +107,9 @@ public sealed class PropertyRepository : IPropertyRepository
                 p.AreaSqm,
                 p.Images.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
                     ?? p.Images.Select(i => i.ImageUrl).FirstOrDefault(),
-                p.CreatedAt
+                p.CreatedAt,
+                p.Latitude,
+                p.Longitude
             ))
             .ToListAsync(cancellationToken);
 
@@ -152,7 +154,9 @@ public sealed class PropertyRepository : IPropertyRepository
                 p.AreaSqm,
                 p.Images.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
                     ?? p.Images.Select(i => i.ImageUrl).FirstOrDefault(),
-                p.CreatedAt
+                p.CreatedAt,
+                p.Latitude,
+                p.Longitude
             ))
             .ToListAsync(cancellationToken);
 
@@ -167,6 +171,19 @@ public sealed class PropertyRepository : IPropertyRepository
         return (total, available);
     }
 
+    public async Task<(int SoldProperties, int RentedProperties)> GetOwnerSoldPropertyCountsAsync(long ownerId, CancellationToken cancellationToken = default)
+    {
+        var sold = await _context.Properties.AsNoTracking()
+            .Where(p => p.OwnerId == ownerId && p.Status == PropertyStatus.Sold)
+            .GroupBy(p => p.ListingType)
+            .Select(g => new { ListingType = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        int soldCount = sold.FirstOrDefault(x => x.ListingType == ListingType.Sale)?.Count ?? 0;
+        int rentedCount = sold.FirstOrDefault(x => x.ListingType == ListingType.Rent)?.Count ?? 0;
+        return (soldCount, rentedCount);
+    }
+
     public async Task AddAsync(Property property, CancellationToken cancellationToken = default)
     {
         await _context.Properties.AddAsync(property, cancellationToken);
@@ -177,3 +194,4 @@ public sealed class PropertyRepository : IPropertyRepository
         _context.Properties.Update(property);
     }
 }
+

@@ -1,4 +1,4 @@
-using Makanak.Domain.Enums;
+﻿using Makanak.Domain.Enums;
 
 namespace Makanak.Application.DTOs.Properties;
 
@@ -25,7 +25,9 @@ public record PropertyListItemDto(
     int Bathrooms,
     decimal AreaSqm,
     string? PrimaryImageUrl,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    decimal? Latitude,
+    decimal? Longitude
 );
 
 public record PropertyDetailsDto(

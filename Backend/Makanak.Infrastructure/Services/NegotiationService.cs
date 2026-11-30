@@ -1,9 +1,10 @@
-using Makanak.Application.Common.Interfaces;
+﻿using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Offers;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
 using Makanak.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
 
 namespace Makanak.Infrastructure.Services;
 
@@ -224,6 +225,56 @@ public sealed class NegotiationService : INegotiationService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return await MapToOfferDetailsDtoAsync(offer, actorInternalId, cancellationToken);
+    }
+
+    public async Task<OfferDetailsDto> WithdrawOfferAsync(
+        Guid offerPublicId,
+        long seekerInternalId,
+        string? rowVersion,
+        CancellationToken cancellationToken = default)
+    {
+        var offer = await _unitOfWork.Offers.GetByPublicIdWithDetailsAsync(offerPublicId, cancellationToken);
+        if (offer == null || offer.Property.IsDeleted)
+        {
+            throw new NotFoundException($"Offer '{offerPublicId}' was not found.");
+        }
+
+        // IDOR protection: only the owning seeker can withdraw
+        if (offer.SeekerId != seekerInternalId)
+        {
+            throw new NotFoundException($"Offer '{offerPublicId}' was not found.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(rowVersion))
+        {
+            var currentToken = Convert.ToBase64String(offer.RowVersion);
+            if (!string.Equals(currentToken, rowVersion, StringComparison.Ordinal))
+            {
+                throw new DbUpdateConcurrencyException("Concurrency conflict: the offer has been modified by another process.");
+            }
+        }
+
+        var allowedActions = offer.GetAllowedActions("Seeker", offer.Property.Status, offer.Property.IsDeleted);
+        if (!allowedActions.Contains("reject"))
+        {
+            throw new ForbiddenActionException($"You are not permitted to withdraw this offer in its current state ('{offer.Status}').");
+        }
+
+        decimal priceAtAction = offer.CounterPrice ?? offer.InitialPrice;
+        offer.Reject();
+        _unitOfWork.Offers.Update(offer);
+
+        _unitOfWork.NegotiationHistories.Add(NegotiationHistory.Record(
+            offer.Id,
+            seekerInternalId,
+            NegotiationActionType.Rejected,
+            priceAtAction,
+            offer.RoundNumber,
+            offer.UpdatedAt));
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return await MapToOfferDetailsDtoAsync(offer, seekerInternalId, cancellationToken);
     }
 
     public async Task<OfferDetailsDto> GetOfferDetailsAsync(

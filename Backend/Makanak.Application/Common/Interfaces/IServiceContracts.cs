@@ -1,4 +1,4 @@
-using Makanak.Application.Common.Models;
+﻿using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Auth;
 using Makanak.Application.DTOs.Properties;
 using Makanak.Application.DTOs.Offers;
@@ -52,6 +52,7 @@ public interface INegotiationService
     Task<OfferDetailsDto> CounterOfferAsync(Guid offerPublicId, CounterOfferRequestDto request, long actorInternalId, CancellationToken cancellationToken = default);
     Task<OfferDetailsDto> AcceptOfferAsync(Guid offerPublicId, long actorInternalId, CancellationToken cancellationToken = default);
     Task<OfferDetailsDto> RejectOfferAsync(Guid offerPublicId, long actorInternalId, CancellationToken cancellationToken = default);
+    Task<OfferDetailsDto> WithdrawOfferAsync(Guid offerPublicId, long seekerInternalId, string? rowVersion, CancellationToken cancellationToken = default);
     Task<OfferDetailsDto> GetOfferDetailsAsync(Guid offerPublicId, long callerInternalId, CancellationToken cancellationToken = default);
     Task<PagedResult<OfferListItemDto>> GetSeekerOffersAsync(long seekerInternalId, OfferStatus? status, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<PagedResult<OfferListItemDto>> GetOwnerIncomingOffersAsync(long ownerInternalId, OfferStatus? status, Guid? propertyPublicId, int page, int pageSize, CancellationToken cancellationToken = default);
