@@ -426,3 +426,14 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# --- Makanak: runtime & build artifacts (never commit) ---
+# Frontend production build output
+Frontend/dist/
+# TypeScript incremental build info
+*.tsbuildinfo
+# Uploaded property images (served from wwwroot/uploads)
+**/wwwroot/uploads/
+# Generic publish output (also covered by the VS template above)
+publish/
+**/publish/
