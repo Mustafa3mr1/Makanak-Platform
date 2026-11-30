@@ -13,6 +13,15 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobileMenuOpen]);
+
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -22,7 +31,7 @@ export const Navbar: React.FC = () => {
     if (!user) return '/login';
     if (user.userType === 'Owner') return '/dashboard/owner';
     if (user.userType === 'Seeker') return '/dashboard/seeker';
-    return '/admin/offers';
+    return '/admin';
   };
 
   return (
@@ -111,14 +120,19 @@ export const Navbar: React.FC = () => {
           {/* Mobile hamburger */}
           <div className="flex md:hidden items-center gap-2">
             <button
+              type="button"
               onClick={toggleLanguage}
-              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              aria-label="Toggle Language"
+              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Globe className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -128,7 +142,12 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile drawer */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-3">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className="md:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-3"
+        >
           <Link
             to="/properties"
             onClick={() => setIsMobileMenuOpen(false)}

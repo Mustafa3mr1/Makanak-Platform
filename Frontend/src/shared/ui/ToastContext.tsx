@@ -86,10 +86,10 @@ const iconMap = {
 };
 
 const colorMap = {
-  success: 'border-l-4 border-l-brand-success text-brand-success bg-white',
-  error: 'border-l-4 border-l-brand-error text-brand-error bg-white',
-  warning: 'border-l-4 border-l-brand-warning text-brand-warning bg-white',
-  info: 'border-l-4 border-l-brand-primary text-brand-primary bg-white',
+  success: 'border-s-4 border-s-brand-success text-brand-success bg-white',
+  error: 'border-s-4 border-s-brand-error text-brand-error bg-white',
+  warning: 'border-s-4 border-s-brand-warning text-brand-warning bg-white',
+  info: 'border-s-4 border-s-brand-primary text-brand-primary bg-white',
 };
 
 const ToastContainer: React.FC<{ toasts: ToastItem[]; onDismiss: (id: string) => void }> = ({
@@ -99,15 +99,20 @@ const ToastContainer: React.FC<{ toasts: ToastItem[]; onDismiss: (id: string) =>
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-5 end-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+    <div
+      aria-live="polite"
+      aria-atomic="true"
+      className="fixed bottom-5 end-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"
+    >
       {toasts.map((toast) => {
         const Icon = iconMap[toast.type];
         return (
           <div
             key={toast.id}
+            role="status"
             className={`pointer-events-auto p-4 rounded-xl shadow-card-hover border border-slate-100 flex items-start gap-3 animate-in slide-in-from-bottom-2 duration-200 ${colorMap[toast.type]}`}
           >
-            <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
             <div className="flex-1 min-w-0">
               <h4 className="text-sm font-semibold text-slate-900">{toast.title}</h4>
               {toast.message && (
@@ -115,8 +120,10 @@ const ToastContainer: React.FC<{ toasts: ToastItem[]; onDismiss: (id: string) =>
               )}
             </div>
             <button
+              type="button"
               onClick={() => onDismiss(toast.id)}
-              className="text-slate-400 hover:text-slate-600 transition-colors p-0.5"
+              aria-label="Dismiss notification"
+              className="text-slate-400 hover:text-slate-600 transition-colors p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <X className="w-4 h-4" />
             </button>
