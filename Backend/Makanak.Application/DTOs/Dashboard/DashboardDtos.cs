@@ -1,10 +1,14 @@
-namespace Makanak.Application.DTOs.Dashboard;
+﻿namespace Makanak.Application.DTOs.Dashboard;
 
 public sealed record OwnerDashboardDto(
     int TotalProperties,
     int AvailableProperties,
     int PendingOffers,
-    int TotalOffers
+    int TotalOffers,
+    int AcceptedDeals,
+    int SoldProperties,
+    int RentedProperties,
+    int RejectedOffers
 );
 
 public sealed record SeekerDashboardDto(

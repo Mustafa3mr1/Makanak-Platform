@@ -218,6 +218,10 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         var ownerDash = await ownerDashResp.Content.ReadFromJsonAsync<OwnerDashboardDto>(JsonOptions);
         Assert.NotNull(ownerDash);
         Assert.Equal(0, ownerDash.TotalProperties);
+        Assert.Equal(0, ownerDash.AcceptedDeals);
+        Assert.Equal(0, ownerDash.SoldProperties);
+        Assert.Equal(0, ownerDash.RentedProperties);
+        Assert.Equal(0, ownerDash.RejectedOffers);
 
         // 6. Owner creates property
         var createPropResponse = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
@@ -231,8 +235,8 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
             Bedrooms: 2,
             Bathrooms: 1,
             AreaSqm: 100m,
-            Latitude: null,
-            Longitude: null,
+            Latitude: 31.2001m,
+            Longitude: 29.9187m,
             Features: new[] { "Balcony", "Elevator" }
         ));
         var createdProp = await createPropResponse.Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions);
@@ -246,10 +250,11 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
 
         // 8. Seeker submits offer
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seekerToken);
-        await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(
+        var offerResp = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(
             PropertyPublicId: createdProp!.PublicId,
             InitialPrice: 1900000m
         ));
+        var offer = await offerResp.Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions);
 
         // 9. Seeker dashboard: 1 total offer, 1 pending
         var seekerDashResp = await _client.GetAsync("/api/dashboard/seeker");
@@ -265,6 +270,96 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         var ownerDash3 = await ownerDashResp3.Content.ReadFromJsonAsync<OwnerDashboardDto>(JsonOptions);
         Assert.Equal(1, ownerDash3!.PendingOffers);
         Assert.Equal(1, ownerDash3.TotalOffers);
+        Assert.Equal(0, ownerDash3.AcceptedDeals);
+
+        // 11. Owner accepts -> property sold, metrics update
+        var acceptResp = await _client.PutAsync($"/api/offers/{offer!.PublicId}/accept", null);
+        Assert.Equal(HttpStatusCode.OK, acceptResp.StatusCode);
+        var ownerDashResp4 = await _client.GetAsync("/api/dashboard/owner");
+        var ownerDash4 = await ownerDashResp4.Content.ReadFromJsonAsync<OwnerDashboardDto>(JsonOptions);
+        Assert.Equal(1, ownerDash4!.AcceptedDeals);
+        Assert.Equal(1, ownerDash4.SoldProperties);
+        Assert.Equal(0, ownerDash4.RentedProperties);
+        Assert.Equal(0, ownerDash4.RejectedOffers);
+    }
+
+    [Fact]
+    public async Task PropertyList_ShouldIncludeCoordinates()
+    {
+        var ownerEmail = $"coord_owner_{Guid.NewGuid():N}@test.com";
+        var regOwner = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            FullName: "Coord Owner", Email: ownerEmail, Password: "Password123!", UserType: UserType.Owner, PhoneNumber: "+201011111111"));
+        var ownerAuth = await regOwner.Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions);
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth!.Token);
+        var create = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+            Title: "Coords Property", Description: "Has coordinates", Price: 1000000m,
+            ListingType: ListingType.Sale, PropertyType: PropertyType.Apartment,
+            City: "Cairo", Address: "Test", Bedrooms: 2, Bathrooms: 1, AreaSqm: 100m,
+            Latitude: 30.0444m, Longitude: 31.2357m, Features: Array.Empty<string>()));
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+        var listResp = await _client.GetAsync("/api/properties?page=1&pageSize=50");
+        Assert.Equal(HttpStatusCode.OK, listResp.StatusCode);
+        var list = await listResp.Content.ReadFromJsonAsync<Makanak.Application.Common.Models.PagedResult<PropertyListItemDto>>(JsonOptions);
+        var item = list!.Items.FirstOrDefault(p => p.Title == "Coords Property");
+        Assert.NotNull(item);
+        Assert.Equal(30.0444m, item!.Latitude);
+        Assert.Equal(31.2357m, item.Longitude);
+    }
+
+    [Fact]
+    public async Task WithdrawOffer_ShouldRejectPendingOffer_AndEnforceRules()
+    {
+        var ownerEmail = $"w_owner_{Guid.NewGuid():N}@test.com";
+        var seekerEmail = $"w_seeker_{Guid.NewGuid():N}@test.com";
+        var otherEmail = $"w_other_{Guid.NewGuid():N}@test.com";
+
+        var ownerAuth = (await (await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto("Owner", ownerEmail, "Password123!", UserType.Owner, null))).Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+        var seekerAuth = (await (await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto("Seeker", seekerEmail, "Password123!", UserType.Seeker, null))).Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+        var otherAuth = (await (await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto("Other", otherEmail, "Password123!", UserType.Seeker, null))).Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
+        var prop = (await (await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+            "Withdraw Prop", "Desc", 1000000m, ListingType.Sale, PropertyType.Apartment, "Cairo", "Addr", 1, 1, 80m, null, null, Array.Empty<string>()))).Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions))!;
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seekerAuth.Token);
+        var offer = (await (await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(prop.PublicId, 900000m))).Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions))!;
+
+        // Another seeker cannot withdraw -> 404 (IDOR-safe)
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherAuth.Token);
+        var notFoundResp = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/withdraw", new WithdrawOfferRequestDto(offer.RowVersion));
+        Assert.Equal(HttpStatusCode.NotFound, notFoundResp.StatusCode);
+
+        // Owner cannot withdraw -> 404
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
+        var ownerWithdraw = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/withdraw", new WithdrawOfferRequestDto(offer.RowVersion));
+        Assert.Equal(HttpStatusCode.NotFound, ownerWithdraw.StatusCode);
+
+        // Seeker withdraws pending offer
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seekerAuth.Token);
+        var withdrawResp = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/withdraw", new WithdrawOfferRequestDto(offer.RowVersion));
+        Assert.Equal(HttpStatusCode.OK, withdrawResp.StatusCode);
+        var withdrawn = await withdrawResp.Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions);
+        Assert.Equal(OfferStatus.Rejected, withdrawn!.Status);
+
+        // Withdrawing again should fail (no reject action)
+        var withdrawAgain = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/withdraw", new WithdrawOfferRequestDto(withdrawn.RowVersion));
+        Assert.Equal(HttpStatusCode.BadRequest, withdrawAgain.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_ShouldReturnNoContent_ForAuthenticatedUser()
+    {
+        var email = $"logout_{Guid.NewGuid():N}@test.com";
+        var reg = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "Logout User", email, "Password123!", UserType.Seeker, null));
+        var auth = await reg.Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions);
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.Token);
+
+        var resp = await _client.PostAsync("/api/auth/logout", null);
+        Assert.Equal(HttpStatusCode.NoContent, resp.StatusCode);
     }
 
     [Fact]

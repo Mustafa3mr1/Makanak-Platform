@@ -1,4 +1,4 @@
-using Makanak.Application.Common.Models;
+﻿using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Properties;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
@@ -15,6 +15,7 @@ public interface IPropertyRepository
     Task<PagedResult<PropertyListItemDto>> GetPagedListAsync(PropertyFilterQueryDto filter, CancellationToken cancellationToken = default);
     Task<PagedResult<PropertyListItemDto>> GetOwnerPropertiesAsync(long ownerId, PropertyStatus? statusFilter, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<(int TotalProperties, int AvailableProperties)> GetOwnerPropertyCountsAsync(long ownerId, CancellationToken cancellationToken = default);
+    Task<(int SoldProperties, int RentedProperties)> GetOwnerSoldPropertyCountsAsync(long ownerId, CancellationToken cancellationToken = default);
     Task<Property?> GetByPublicIdWithImagesAndOwnerAsync(Guid publicId, CancellationToken cancellationToken = default);
     Task<Property?> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default);
     Task<Property?> GetByPublicIdWithImagesAsync(Guid publicId, CancellationToken cancellationToken = default);
