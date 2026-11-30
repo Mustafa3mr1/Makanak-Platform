@@ -18,10 +18,11 @@ export const AdminDashboardPage: React.FC = () => {
     queryFn: () => adminApi.getDashboardStats(),
   });
 
-  const { data: logs, isLoading: logsLoading } = useQuery({
-    queryKey: ['admin', 'logs'],
-    queryFn: () => adminApi.getAuditLogs(),
+  const { data: logsPage, isLoading: logsLoading } = useQuery({
+    queryKey: ['admin', 'logs', 'recent'],
+    queryFn: () => adminApi.getAuditLogs({ page: 1, pageSize: 4 }),
   });
+  const logs = logsPage?.items ?? [];
 
   const kpis = [
     { label: t('admin.totalUsers'), value: stats?.totalUsers ?? 0, icon: Users, color: 'bg-blue-50 text-primary' },
@@ -92,7 +93,7 @@ export const AdminDashboardPage: React.FC = () => {
         {!logsLoading && logs && logs.length > 0 && (
           <div className="space-y-2.5">
             {logs.slice(0, 4).map((log) => (
-              <Card key={log.id} className="p-4 border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <Card key={log.publicId} className="p-4 border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <span className="text-xs font-bold text-text-primary">{log.actorName}</span>
                   <span className="text-xs text-text-secondary mx-1.5">• {log.action} •</span>

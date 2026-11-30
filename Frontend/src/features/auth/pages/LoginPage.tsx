@@ -59,6 +59,8 @@ export const LoginPage: React.FC = () => {
       // Post-login redirect logic
       if (returnUrl) {
         navigate(decodeURIComponent(returnUrl), { replace: true });
+      } else if (res.user?.userType === 'Admin') {
+        navigate('/admin', { replace: true });
       } else if (res.user?.userType === 'Owner') {
         navigate('/dashboard/owner', { replace: true });
       } else {

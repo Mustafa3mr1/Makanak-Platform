@@ -41,6 +41,29 @@ export type WithdrawOfferRequestDto = Schemas['WithdrawOfferRequestDto'];
 export type OwnerDashboardDto = Schemas['OwnerDashboardDto'];
 export type SeekerDashboardDto = Schemas['SeekerDashboardDto'];
 
+// Admin DTOs (aligned with the regenerated OpenAPI schemas)
+// The generated schemas mark every member optional because the C# records do not
+// emit a `required` array. The Admin API always returns complete rows, so these
+// aliases restore the non-null contract the Admin screens rely on.
+type NonNullSchema<T> = { [K in keyof T]-?: NonNullable<T[K]> };
+
+export type AdminDashboardStatsDto = NonNullSchema<Schemas['AdminDashboardStatsDto']>;
+export type AdminUserItemDto = NonNullSchema<Schemas['AdminUserItemDto']>;
+export type AdminPropertyItemDto = NonNullSchema<Schemas['AdminPropertyItemDto']>;
+export type AdminOfferAuditItemDto = NonNullSchema<Schemas['AdminOfferAuditItemDto']>;
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export type AdminUserItemDtoPagedResult = PagedResult<AdminUserItemDto>;
+export type AdminPropertyItemDtoPagedResult = PagedResult<AdminPropertyItemDto>;
+export type AdminOfferAuditItemDtoPagedResult = PagedResult<AdminOfferAuditItemDto>;
+
 // RFC 7807 ProblemDetails
 export interface ProblemDetails {
   type?: string;

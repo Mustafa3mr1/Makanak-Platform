@@ -15,7 +15,8 @@ export const GuestRoute: React.FC<GuestRouteProps> = ({ children }) => {
     if (returnUrl) {
       return <Navigate to={decodeURIComponent(returnUrl)} replace />;
     }
-    const defaultRoute = user.userType === 'Owner' ? '/owner' : '/seeker';
+    const defaultRoute =
+      user.userType === 'Admin' ? '/admin' : user.userType === 'Owner' ? '/owner' : '/seeker';
     return <Navigate to={defaultRoute} replace />;
   }
 

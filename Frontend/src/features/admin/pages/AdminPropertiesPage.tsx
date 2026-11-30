@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Building2, Eye, EyeOff, AlertTriangle } from 'lucide-react';
@@ -7,6 +7,7 @@ import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { Pagination } from '@/shared/ui/Pagination';
 import { useToast } from '@/shared/ui/ToastContext';
 import { formatEgp, formatArea } from '@/shared/lib/formatters';
 import { getPropertyStatusBadge, getListingTypeBadge } from '@/features/properties/utils';
@@ -14,19 +15,27 @@ import { adminApi } from '../api/adminApi';
 
 export const AdminPropertiesPage: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const { success } = useToast();
+  const { success, error } = useToast();
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
-  const { data: properties, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'properties'],
-    queryFn: () => adminApi.getProperties(),
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['admin', 'properties', page],
+    queryFn: () => adminApi.getProperties({ page, pageSize }),
   });
+  const properties = data?.items ?? [];
+  const totalPages = data?.totalPages ?? 1;
 
   const toggleMutation = useMutation({
     mutationFn: (id: string) => adminApi.togglePropertyVisibility(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'properties'] });
       success(t('common.success'), t('admin.propertyVisibilityUpdated'));
+    },
+    onError: (err: unknown) => {
+      const apiErr = err as { detail?: string; message?: string };
+      error(t('common.errorOccurred'), apiErr.detail || apiErr.message);
     },
   });
 
@@ -51,11 +60,11 @@ export const AdminPropertiesPage: React.FC = () => {
         </div>
       )}
 
-      {!isLoading && !isError && (!properties || properties.length === 0) && (
+      {!isLoading && !isError && properties.length === 0 && (
         <EmptyState icon={Building2} title={t('property.noPropertiesFound')} description={t('property.noPropertiesFoundDesc')} />
       )}
 
-      {!isLoading && !isError && properties && properties.length > 0 && (
+      {!isLoading && !isError && properties.length > 0 && (
         <div className="space-y-3">
           {properties.map((prop) => {
             const statusBadge = getPropertyStatusBadge(prop.status, prop.listingType, t);
@@ -91,6 +100,10 @@ export const AdminPropertiesPage: React.FC = () => {
             );
           })}
         </div>
+      )}
+
+      {!isLoading && !isError && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
     </div>
   );
