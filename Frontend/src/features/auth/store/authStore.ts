@@ -13,19 +13,28 @@ interface AuthState {
 
 const STORAGE_KEY = 'makanak_auth';
 
+const storage = (): Storage | null => {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+};
+
 // Load stored session if still valid
 const getInitialState = (): { token: string | null; expiresAt: string | null; user: UserProfileDto | null } => {
+  const ls = storage();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = ls?.getItem(STORAGE_KEY);
     if (!raw) return { token: null, expiresAt: null, user: null };
     const parsed = JSON.parse(raw);
     if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) {
-      localStorage.removeItem(STORAGE_KEY);
+      ls?.removeItem(STORAGE_KEY);
       return { token: null, expiresAt: null, user: null };
     }
     return parsed;
   } catch {
-    localStorage.removeItem(STORAGE_KEY);
+    ls?.removeItem(STORAGE_KEY);
     return { token: null, expiresAt: null, user: null };
   }
 };
@@ -45,7 +54,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       user: response.user || null,
     };
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+      storage()?.setItem(STORAGE_KEY, JSON.stringify(session));
     } catch (e) {
       console.error('Failed to persist auth state', e);
     }
@@ -59,7 +68,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: () => {
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      storage()?.removeItem(STORAGE_KEY);
     } catch (e) {
       console.error('Failed to clear auth storage', e);
     }
@@ -81,7 +90,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: newUser,
       };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+        storage()?.setItem(STORAGE_KEY, JSON.stringify(session));
       } catch (e) {
         console.error('Failed to update auth storage', e);
       }
