@@ -16,6 +16,12 @@ public class ApplicationUser : IdentityUser<long>
 
     public UserType UserType { get; private set; } = UserType.Seeker;
 
+    /// <summary>
+    /// Account status flag used by administrators for suspension/banning.
+    /// Newly created accounts are active by default.
+    /// </summary>
+    public bool IsActive { get; private set; } = true;
+
     public DateTime CreatedAtUtc { get; private set; } = DateTime.UtcNow;
 
     // Navigation Properties
@@ -46,6 +52,14 @@ public class ApplicationUser : IdentityUser<long>
     {
         FullName = fullName;
         PhoneNumber = phoneNumber;
+    }
+
+    /// <summary>
+    /// Administrative suspension/activation. Inactive accounts cannot log in.
+    /// </summary>
+    public void SetActiveStatus(bool isActive)
+    {
+        IsActive = isActive;
     }
 
     // EF Core parameterless constructor.

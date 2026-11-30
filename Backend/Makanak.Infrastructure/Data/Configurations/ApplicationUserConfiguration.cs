@@ -28,6 +28,10 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
         builder.Property(u => u.UserType)
                .IsRequired();
 
+        builder.Property(u => u.IsActive)
+               .IsRequired()
+               .HasDefaultValue(true);
+
         builder.Property(u => u.CreatedAtUtc)
                .IsRequired();
     }

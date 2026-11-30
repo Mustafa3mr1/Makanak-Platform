@@ -39,6 +39,7 @@ public sealed class PropertyConfiguration : IEntityTypeConfiguration<Property>
         builder.Property(p => p.Features).IsRequired();
 
         builder.Property(p => p.IsDeleted).IsRequired().HasDefaultValue(false);
+        builder.Property(p => p.IsHidden).IsRequired().HasDefaultValue(false);
         builder.Property(p => p.DeletedAt);
 
         // NFR-03: RowVersion for optimistic concurrency

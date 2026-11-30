@@ -44,6 +44,12 @@ public class Property : BaseEntity
 
     public bool IsDeleted { get; private set; }
 
+    /// <summary>
+    /// Admin moderation flag. Hidden properties remain in the database but are
+    /// excluded from public listings, detail lookups, and new offers.
+    /// </summary>
+    public bool IsHidden { get; private set; }
+
     public DateTime? DeletedAt { get; private set; }
 
     /// <summary>Concurrency token for optimistic locking (NFR-03).</summary>
@@ -104,7 +110,8 @@ public class Property : BaseEntity
             Latitude = latitude,
             Longitude = longitude,
             Features = features,
-            IsDeleted = false
+            IsDeleted = false,
+            IsHidden = false
         };
 
         return property;
@@ -209,8 +216,21 @@ public class Property : BaseEntity
 
     public void EnsureIsAvailable()
     {
-        if (IsDeleted || Status != PropertyStatus.Available)
+        if (IsDeleted || IsHidden || Status != PropertyStatus.Available)
             throw new PropertyUnavailableException($"Property '{PublicId}' is not available for offers. Current status: {Status}");
+    }
+
+    /// <summary>
+    /// Administrative moderation toggle. Hidden properties are removed from the
+    /// public catalogue without being deleted or losing negotiation history.
+    /// </summary>
+    public void SetVisibility(bool isHidden)
+    {
+        if (IsDeleted)
+            throw new InvalidPropertyOperationException("Cannot change visibility of a deleted property.");
+
+        IsHidden = isHidden;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     // ── Image Management — Invariant: Exactly One Primary ────────────────────────

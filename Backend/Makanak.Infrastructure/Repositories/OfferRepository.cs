@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
+using Makanak.Application.DTOs.Admin;
 using Makanak.Application.DTOs.Offers;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
@@ -199,6 +200,85 @@ public sealed class OfferRepository : IOfferRepository
             Accepted: accepted,
             Rejected: rejected
         );
+    }
+
+    public async Task<PagedResult<AdminOfferAuditItemDto>> GetAdminPagedOffersAsync(
+        OfferStatus? status,
+        string? search,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Offers
+            .AsNoTracking()
+            .Include(o => o.Property)
+            .Include(o => o.Seeker)
+            .AsQueryable();
+
+        if (status.HasValue)
+            query = query.Where(o => o.Status == status.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(o =>
+                o.Property.Title.ToLower().Contains(term) ||
+                o.Seeker.FullName.ToLower().Contains(term));
+        }
+
+        query = query.OrderByDescending(o => o.CreatedAt);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        page = page <= 0 ? 1 : page;
+        pageSize = pageSize <= 0
+            ? PagedResult<AdminOfferAuditItemDto>.DefaultPageSize
+            : Math.Min(pageSize, PagedResult<AdminOfferAuditItemDto>.MaxPageSize);
+
+        var offers = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var offerIds = offers.Select(o => o.Id).ToList();
+        var histories = offerIds.Count == 0
+            ? new List<NegotiationHistory>()
+            : await _context.NegotiationHistories
+                .AsNoTracking()
+                .Include(h => h.ActionByUser)
+                .Where(h => offerIds.Contains(h.OfferId))
+                .OrderByDescending(h => h.Timestamp)
+                .ToListAsync(cancellationToken);
+
+        var latestByOffer = histories
+            .GroupBy(h => h.OfferId)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var items = offers.Select(o =>
+        {
+            latestByOffer.TryGetValue(o.Id, out var latest);
+            var action = latest?.ActionType.ToString() ?? NegotiationActionType.Submitted.ToString();
+
+            return new AdminOfferAuditItemDto(
+                o.PublicId,
+                action,
+                latest?.ActionByUser?.FullName ?? o.Seeker.FullName,
+                latest?.ActionByUser?.UserType ?? UserType.Seeker,
+                o.Property.Title,
+                latest?.ProposedPrice ?? o.CounterPrice ?? o.InitialPrice,
+                o.Status,
+                latest?.Timestamp ?? o.CreatedAt);
+        }).ToList();
+
+        return new PagedResult<AdminOfferAuditItemDto>(items, totalCount, page, pageSize);
+    }
+
+    public async Task<(int TotalOffers, int CompletedDeals)> GetAdminOfferCountsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var total = await _context.Offers.AsNoTracking().CountAsync(cancellationToken);
+        var completed = await _context.Offers.AsNoTracking()
+            .CountAsync(o => o.Status == OfferStatus.Accepted, cancellationToken);
+        return (total, completed);
     }
 
     public async Task AddAsync(Offer offer, CancellationToken cancellationToken = default)

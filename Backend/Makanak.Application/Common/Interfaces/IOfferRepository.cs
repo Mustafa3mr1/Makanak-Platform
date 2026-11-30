@@ -1,4 +1,5 @@
 ﻿using Makanak.Application.Common.Models;
+using Makanak.Application.DTOs.Admin;
 using Makanak.Application.DTOs.Offers;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
@@ -20,6 +21,13 @@ public interface IOfferRepository
     Task<PagedResult<OfferListItemDto>> GetOwnerIncomingOffersAsync(long ownerId, OfferStatus? statusFilter, Guid? propertyPublicId, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<(int PendingOffers, int TotalOffers, int AcceptedDeals, int RejectedOffers)> GetOwnerOfferCountsAsync(long ownerId, CancellationToken cancellationToken = default);
     Task<DTOs.Dashboard.SeekerDashboardDto> GetSeekerDashboardCountsAsync(long seekerId, CancellationToken cancellationToken = default);
+    Task<PagedResult<AdminOfferAuditItemDto>> GetAdminPagedOffersAsync(
+        OfferStatus? status,
+        string? search,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+    Task<(int TotalOffers, int CompletedDeals)> GetAdminOfferCountsAsync(CancellationToken cancellationToken = default);
     Task AddAsync(Offer offer, CancellationToken cancellationToken = default);
     void Update(Offer offer);
 }

@@ -68,8 +68,8 @@ public sealed class PropertyService : IPropertyService
 
         bool callerIsOwner = callerInternalId.HasValue && property.OwnerId == callerInternalId.Value;
 
-        // Only Available properties are public. If non-available and caller is not owner -> 404 (IDOR safe)
-        if (property.Status != PropertyStatus.Available && !callerIsOwner)
+        // Only Available, visible properties are public. Otherwise -> 404 for non-owners (IDOR safe).
+        if ((property.Status != PropertyStatus.Available || property.IsHidden) && !callerIsOwner)
             return null;
 
         return MapToDetailsDto(
