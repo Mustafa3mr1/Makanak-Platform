@@ -5,7 +5,7 @@ All implemented endpoints align with `docs/openapi.json` (`src/shared/api/genera
 
 Format: `METHOD /path — request shape — response shape — blocked UI feature`
 
-> **Status:** Group 1 (Core MVP) is **RESOLVED** in backend commit `8ffbaf5` (Phase B1) and Frontend Phase B2 (OpenAPI sync + live HTTP adapters). Core flags are now `false` (real HTTP). Group 2 remains deferred behind `apiFlags.useMockAdmin = true`.
+> **Status:** Group 1 (Core MVP) is **RESOLVED** in backend commit `8ffbaf5` (Phase B1) and Frontend Phase B2 (OpenAPI sync + live HTTP adapters). Admin endpoints are **RESOLVED** in backend commit `3d9635a` (Phase B3-A) and Frontend Phase B3-B (live Admin adapters). Every flag in `apiFlags` is now `false` (real HTTP). Only optional real-time enhancements remain deferred.
 
 ---
 
@@ -34,10 +34,20 @@ Format: `METHOD /path — request shape — response shape — blocked UI featur
 
 ---
 
-## Group 2 — Deferred / Admin & Real-time
+## Group 2 — Admin (RESOLVED) & Optional Real-time (Deferred)
+
+### Admin (RESOLVED — backend `3d9635a`, Frontend Phase B3-B)
+
+- ✅ `GET /api/Admin/dashboard` — `{}` — `AdminDashboardStatsDto` (`totalUsers`, `activeListings`, `totalOffers`, `completedDeals`) — Admin dashboard KPIs. Live HTTP adapter enabled (`useMockAdmin: false`).
+- ✅ `GET /api/Admin/users` — `{ role?: UserType, search?: string, page?: number, pageSize?: number }` — `AdminUserItemDtoPagedResult` — User directory, server-side role/search filtering, and pagination.
+- ✅ `PUT /api/Admin/users/{publicId}/toggle-status` — `{}` — `AdminUserItemDto` — Suspend / reactivate accounts. Self-deactivation returns `400` (`ProblemDetails.detail` surfaced as a toast). Unknown `publicId` returns `404`.
+- ✅ `GET /api/Admin/properties` — `{ status?: PropertyStatus, search?: string, page?: number, pageSize?: number }` — `AdminPropertyItemDtoPagedResult` — Property moderation list, server-side status/search filtering, and pagination.
+- ✅ `PUT /api/Admin/properties/{publicId}/toggle-visibility` — `{}` — `AdminPropertyItemDto` — Hide / re-approve listings without deleting negotiation history. Unknown `publicId` returns `404`.
+- ✅ `GET /api/Admin/offers` — `{ status?: OfferStatus, search?: string, page?: number, pageSize?: number }` — `AdminOfferAuditItemDtoPagedResult` — Admin audit trail including the latest negotiation action.
+- ✅ Admin login routing: `admin@makanak.com` redirects to `/admin` and the Admin navigation group is visible.
+- ✅ All Admin endpoints enforce `[Authorize(Roles = "Admin")]` (`401` unauthenticated, `403` for Seeker/Owner).
+
+### Optional real-time enhancements (Deferred)
 
 - ⏳ `POST /api/Auth/refresh` — `{ refreshToken: string }` — `AuthResponseDto` — Silent JWT refresh before 60-minute session expiration. **Deferred** (no refresh-token persistence/migration in MVP; logout is API-symmetry only).
 - ⏳ `WS /hubs/offers` (SignalR / WebSocket) — `{ offerPublicId: string }` — `OfferDetailsDto` event payload — Real-time negotiation status & counter-offer push updates. **Deferred** (currently handled via TanStack Query invalidation and HTTP `409 Conflict` refresh prompt).
-- ⏳ `GET /api/Admin/offers` — `{ page?: number, pageSize?: number, status?: OfferStatus }` — `OfferListItemDtoPagedResult` — Admin Audit: All Offers (`/admin/offers`, `useMockAdmin: true`).
-- ⏳ `GET /api/Admin/properties` — `{ page?: number, pageSize?: number, status?: PropertyStatus }` — `PropertyListItemDtoPagedResult` — Admin property moderation & listing audit.
-- ⏳ `GET /api/Admin/dashboard`, `GET /api/Admin/users`, `PUT /api/Admin/users/{id}/toggle-status`, `PUT /api/Admin/properties/{id}/toggle-visibility` — Admin dashboard, user management, and moderation controls (`useMockAdmin: true`).

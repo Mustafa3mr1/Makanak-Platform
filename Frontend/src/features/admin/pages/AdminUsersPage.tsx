@@ -9,6 +9,7 @@ import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { Pagination } from '@/shared/ui/Pagination';
 import { useToast } from '@/shared/ui/ToastContext';
 import { formatDate } from '@/shared/lib/formatters';
 import { adminApi } from '../api/adminApi';
@@ -21,15 +22,25 @@ const roleBadgeVariant: Record<UserType, 'neutral' | 'success' | 'warning'> = {
 
 export const AdminUsersPage: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const { success } = useToast();
+  const { success, error } = useToast();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserType | 'All'>('All');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
-  const { data: users, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'users'],
-    queryFn: () => adminApi.getUsers(),
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['admin', 'users', roleFilter, search, page],
+    queryFn: () =>
+      adminApi.getUsers({
+        role: roleFilter === 'All' ? undefined : roleFilter,
+        search: search.trim() || undefined,
+        page,
+        pageSize,
+      }),
   });
+  const users = data?.items ?? [];
+  const totalPages = data?.totalPages ?? 1;
 
   const toggleMutation = useMutation({
     mutationFn: (id: string) => adminApi.toggleUserStatus(id),
@@ -37,13 +48,10 @@ export const AdminUsersPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
       success(t('common.success'), t('admin.userStatusUpdated'));
     },
-  });
-
-  const filtered = (users || []).filter((u) => {
-    const matchesRole = roleFilter === 'All' || u.userType === roleFilter;
-    const q = search.trim().toLowerCase();
-    const matchesSearch = !q || u.fullName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
-    return matchesRole && matchesSearch;
+    onError: (err: unknown) => {
+      const apiErr = err as { detail?: string; message?: string };
+      error(t('common.errorOccurred'), apiErr.detail || apiErr.message);
+    },
   });
 
   return (
@@ -60,7 +68,10 @@ export const AdminUsersPage: React.FC = () => {
             placeholder={t('admin.searchUsers')}
             leftIcon={<Search className="w-4 h-4" />}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
           />
         </div>
         <div className="flex gap-1.5 bg-slate-100 p-1 rounded-xl overflow-x-auto">
@@ -68,7 +79,10 @@ export const AdminUsersPage: React.FC = () => {
             <button
               key={role}
               type="button"
-              onClick={() => setRoleFilter(role)}
+              onClick={() => {
+                setRoleFilter(role);
+                setPage(1);
+              }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 roleFilter === role ? 'bg-white text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary'
               }`}
@@ -93,11 +107,11 @@ export const AdminUsersPage: React.FC = () => {
         </div>
       )}
 
-      {!isLoading && !isError && filtered.length === 0 && (
+      {!isLoading && !isError && users.length === 0 && (
         <EmptyState icon={Users} title={t('admin.noUsersTitle')} description={t('admin.noUsersDesc')} />
       )}
 
-      {!isLoading && !isError && filtered.length > 0 && (
+      {!isLoading && !isError && users.length > 0 && (
         <Card className="p-0 overflow-hidden border border-line">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
@@ -112,7 +126,7 @@ export const AdminUsersPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {filtered.map((user) => (
+                {users.map((user) => (
                   <tr key={user.publicId} className="hover:bg-slate-50/60">
                     <td className="py-3 px-4 font-semibold text-text-primary">{user.fullName}</td>
                     <td className="py-3 px-4 text-text-secondary text-xs">{user.email}</td>
@@ -141,6 +155,10 @@ export const AdminUsersPage: React.FC = () => {
             </table>
           </div>
         </Card>
+      )}
+
+      {!isLoading && !isError && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
     </div>
   );

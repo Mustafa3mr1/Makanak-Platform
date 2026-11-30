@@ -12,5 +12,5 @@ export const apiFlags: ApiFeatureFlags = {
   useMockProperties: false,
   useMockOffers: false,
   useMockDashboard: false,
-  useMockAdmin: true, // Admin is mock-only as agreed in architecture decisions
+  useMockAdmin: false,
 };

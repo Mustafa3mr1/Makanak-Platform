@@ -20,7 +20,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
   if (allowedRoles && allowedRoles.length > 0 && user?.userType) {
     if (!allowedRoles.includes(user.userType)) {
       // Redirect to their respective authorized home dashboard
-      const fallback = user.userType === 'Owner' ? '/owner' : '/seeker';
+      const fallback =
+        user.userType === 'Admin' ? '/admin' : user.userType === 'Owner' ? '/owner' : '/seeker';
       return <Navigate to={fallback} replace />;
     }
   }

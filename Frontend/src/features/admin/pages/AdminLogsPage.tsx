@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Layers, AlertTriangle } from 'lucide-react';
@@ -7,6 +7,7 @@ import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { Pagination } from '@/shared/ui/Pagination';
 import { OfferStatusBadge } from '@/features/offers/components/OfferStatusBadge';
 import { formatEgp, formatDate } from '@/shared/lib/formatters';
 import { adminApi } from '../api/adminApi';
@@ -14,10 +15,15 @@ import { adminApi } from '../api/adminApi';
 export const AdminLogsPage: React.FC = () => {
   const { t, i18n } = useTranslation();
 
-  const { data: logs, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'logs'],
-    queryFn: () => adminApi.getAuditLogs(),
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['admin', 'logs', page],
+    queryFn: () => adminApi.getAuditLogs({ page, pageSize }),
   });
+  const logs = data?.items ?? [];
+  const totalPages = data?.totalPages ?? 1;
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
@@ -40,11 +46,11 @@ export const AdminLogsPage: React.FC = () => {
         </div>
       )}
 
-      {!isLoading && !isError && (!logs || logs.length === 0) && (
+      {!isLoading && !isError && logs.length === 0 && (
         <EmptyState icon={Layers} title={t('admin.noLogsTitle')} description={t('admin.noLogsDesc')} />
       )}
 
-      {!isLoading && !isError && logs && logs.length > 0 && (
+      {!isLoading && !isError && logs.length > 0 && (
         <Card className="p-0 overflow-hidden border border-line">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
@@ -60,7 +66,7 @@ export const AdminLogsPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-line">
                 {logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50/60">
+                  <tr key={log.publicId} className="hover:bg-slate-50/60">
                     <td className="py-3 px-4 font-semibold text-text-primary">
                       {log.actorName}{' '}
                       <Badge variant="neutral" size="sm" className="ms-1">{log.actorRole}</Badge>
@@ -78,6 +84,10 @@ export const AdminLogsPage: React.FC = () => {
             </table>
           </div>
         </Card>
+      )}
+
+      {!isLoading && !isError && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
     </div>
   );
