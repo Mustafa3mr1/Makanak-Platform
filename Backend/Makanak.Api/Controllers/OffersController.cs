@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Makanak.Application.Common.Interfaces;
@@ -170,5 +170,25 @@ public class OffersController : ControllerBase
         var actorInternalId = _currentUserService.GetCurrentUserId();
         var rejectedOffer = await _negotiationService.RejectOfferAsync(publicId, actorInternalId, cancellationToken);
         return Ok(rejectedOffer);
+    }
+
+    /// <summary>
+    /// Withdraws a pending offer submitted by the authenticated seeker.
+    /// Delegates to the same domain withdrawal rule as seeker reject on Pending offers.
+    /// </summary>
+    [HttpPut("{publicId:guid}/withdraw")]
+    [ProducesResponseType(typeof(OfferDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> WithdrawOffer(
+        [FromRoute] Guid publicId,
+        [FromBody] WithdrawOfferRequestDto? request,
+        CancellationToken cancellationToken)
+    {
+        var seekerInternalId = _currentUserService.GetCurrentUserId();
+        var withdrawnOffer = await _negotiationService.WithdrawOfferAsync(publicId, seekerInternalId, request?.RowVersion, cancellationToken);
+        return Ok(withdrawnOffer);
     }
 }
