@@ -82,3 +82,15 @@ export function useDeleteProperty() {
     },
   });
 }
+
+export function useUploadPropertyImages() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ publicId, files }: { publicId: string; files: File[] }) =>
+      propertiesApi.uploadImages(publicId, files),
+    onSuccess: (_, { publicId }) => {
+      queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+    },
+  });
+}

@@ -58,6 +58,19 @@ export function useRejectOffer() {
   });
 }
 
+export function useWithdrawOffer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ publicId, rowVersion }: { publicId: string; rowVersion?: string }) =>
+      offersApi.withdraw(publicId, rowVersion),
+    onSuccess: (_, { publicId }) => {
+      queryClient.invalidateQueries({ queryKey: offerKeys.detail(publicId) });
+      queryClient.invalidateQueries({ queryKey: offerKeys.all });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+    },
+  });
+}
+
 export function useCounterOffer() {
   const queryClient = useQueryClient();
   return useMutation({

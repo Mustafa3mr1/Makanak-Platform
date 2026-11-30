@@ -12,6 +12,7 @@ import {
   useProperty,
   useCreateProperty,
   useUpdateProperty,
+  useUploadPropertyImages,
 } from '@/features/properties/hooks/useProperties';
 import {
   PropertyFormStep1Basic,
@@ -44,10 +45,12 @@ export const PropertyFormPage: React.FC = () => {
   const { success: showSuccess, error: showError } = useToast();
 
   const [currentStep, setCurrentStep] = useState(1);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const { data: existingProp, isLoading: isFetching } = useProperty(publicId);
 
   const createMutation = useCreateProperty();
   const updateMutation = useUpdateProperty();
+  const uploadMutation = useUploadPropertyImages();
 
   const form = useForm<PropertyFormData>({
     resolver: zodResolver(propertySchema),
@@ -88,13 +91,26 @@ export const PropertyFormPage: React.FC = () => {
 
   const onSubmit = async (data: PropertyFormData) => {
     try {
-      if (isEditMode && publicId) {
-        await updateMutation.mutateAsync({ publicId, dto: data });
-        showSuccess(t('common.success'), t('property.updateSuccess'));
-      } else {
-        await createMutation.mutateAsync(data);
-        showSuccess(t('common.success'), t('property.createSuccess'));
+      const saved =
+        isEditMode && publicId
+          ? await updateMutation.mutateAsync({ publicId, dto: data })
+          : await createMutation.mutateAsync(data);
+
+      if (imageFiles.length > 0 && saved.publicId) {
+        try {
+          await uploadMutation.mutateAsync({ publicId: saved.publicId, files: imageFiles });
+        } catch (uploadErr: unknown) {
+          const apiErr = uploadErr as { detail?: string };
+          showError(apiErr?.detail || t('common.errorOccurred'));
+          navigate('/owner/properties');
+          return;
+        }
       }
+
+      showSuccess(
+        t('common.success'),
+        isEditMode ? t('property.updateSuccess') : t('property.createSuccess')
+      );
       navigate('/owner/properties');
     } catch (err: unknown) {
       const apiErr = err as { detail?: string };
@@ -150,7 +166,14 @@ export const PropertyFormPage: React.FC = () => {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {currentStep === 1 && <PropertyFormStep1Basic form={form} />}
           {currentStep === 2 && <PropertyFormStep2Specs form={form} />}
-          {currentStep === 3 && <PropertyFormStep3Photos form={form} />}
+          {currentStep === 3 && (
+            <PropertyFormStep3Photos
+              form={form}
+              files={imageFiles}
+              onFilesChange={setImageFiles}
+              existingImages={existingProp?.images ?? []}
+            />
+          )}
 
           {/* Stepper Navigation */}
           <div className="flex justify-between items-center pt-4 border-t border-line">
@@ -176,7 +199,7 @@ export const PropertyFormPage: React.FC = () => {
               <Button
                 type="submit"
                 variant="primary"
-                isLoading={createMutation.isPending || updateMutation.isPending}
+                isLoading={createMutation.isPending || updateMutation.isPending || uploadMutation.isPending}
               >
                 {isEditMode ? t('common.save') : t('property.publishListing')}
               </Button>

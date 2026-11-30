@@ -35,6 +35,7 @@ export type OfferListItemDtoPagedResult = Schemas['OfferListItemDtoPagedResult']
 export type NegotiationHistoryItemDto = Schemas['NegotiationHistoryItemDto'];
 export type CreateOfferRequestDto = Schemas['CreateOfferRequestDto'];
 export type CounterOfferRequestDto = Schemas['CounterOfferRequestDto'];
+export type WithdrawOfferRequestDto = Schemas['WithdrawOfferRequestDto'];
 
 // Dashboard DTOs
 export type OwnerDashboardDto = Schemas['OwnerDashboardDto'];

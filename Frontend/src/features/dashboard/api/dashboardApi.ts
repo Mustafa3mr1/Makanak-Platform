@@ -26,6 +26,10 @@ export const mockDashboardApi: DashboardApi = {
       availableProperties: 2,
       pendingOffers: 1,
       totalOffers: 3,
+      acceptedDeals: 1,
+      soldProperties: 1,
+      rentedProperties: 0,
+      rejectedOffers: 1,
     };
   },
 
@@ -34,6 +38,8 @@ export const mockDashboardApi: DashboardApi = {
       totalOffers: 4,
       pending: 1,
       countered: 1,
+      accepted: 1,
+      rejected: 1,
     };
   },
 };

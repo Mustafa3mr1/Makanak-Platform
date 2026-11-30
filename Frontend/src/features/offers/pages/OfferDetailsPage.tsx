@@ -8,7 +8,7 @@ import { Card } from '@/shared/ui/Card';
 import { useToast } from '@/shared/ui/ToastContext';
 import { formatEgp } from '@/shared/lib/formatters';
 import { useAuthStore } from '@/features/auth/store/authStore';
-import { useOffer, useAcceptOffer, useRejectOffer } from '../hooks/useOffers';
+import { useOffer, useAcceptOffer, useRejectOffer, useWithdrawOffer } from '../hooks/useOffers';
 import { getAllowedActions, computeLatestOfferPrice } from '../rules/negotiationEngine';
 import { OfferStatusBadge } from '../components/OfferStatusBadge';
 import { NegotiationTimeline } from '../components/NegotiationTimeline';
@@ -29,6 +29,7 @@ export const OfferDetailsPage: React.FC = () => {
   const { data: offer, isLoading, isError, refetch } = useOffer(publicId);
   const acceptMutation = useAcceptOffer();
   const rejectMutation = useRejectOffer();
+  const withdrawMutation = useWithdrawOffer();
 
   const [confirmAction, setConfirmAction] = useState<'accept' | 'reject' | null>(null);
   const [isCounterOpen, setIsCounterOpen] = useState(false);
@@ -60,6 +61,7 @@ export const OfferDetailsPage: React.FC = () => {
   const allowedActions = getAllowedActions(offer, user?.userType || 'Seeker', offer.property);
   const latestPrice = computeLatestOfferPrice(offer.latestPrice, offer.myOfferPrice);
   const isPropertySold = offer.property?.status === 'Sold';
+  const isSeekerPendingWithdraw = user?.userType === 'Seeker' && offer.status === 'Pending';
 
   const handleConfirmAction = async () => {
     if (!publicId || !confirmAction) return;
@@ -67,6 +69,12 @@ export const OfferDetailsPage: React.FC = () => {
       if (confirmAction === 'accept') {
         await acceptMutation.mutateAsync(publicId);
         success(t('common.success'), t('negotiation.acceptSuccess'));
+      } else if (isSeekerPendingWithdraw) {
+        await withdrawMutation.mutateAsync({
+          publicId,
+          rowVersion: offer.rowVersion ?? undefined,
+        });
+        success(t('common.success'), t('negotiation.withdrawSuccess'));
       } else {
         await rejectMutation.mutateAsync(publicId);
         success(t('common.success'), t('negotiation.rejectSuccess'));
@@ -157,7 +165,7 @@ export const OfferDetailsPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             {allowedActions.includes('reject') && (
               <Button variant="danger" size="md" onClick={() => setConfirmAction('reject')}>
-                {t('negotiation.reject')}
+                {isSeekerPendingWithdraw ? t('negotiation.withdraw') : t('negotiation.reject')}
               </Button>
             )}
             {allowedActions.includes('counter') && (
@@ -181,8 +189,9 @@ export const OfferDetailsPage: React.FC = () => {
         onClose={() => setConfirmAction(null)}
         action={confirmAction}
         onConfirm={handleConfirmAction}
-        isSubmitting={acceptMutation.isPending || rejectMutation.isPending}
+        isSubmitting={acceptMutation.isPending || rejectMutation.isPending || withdrawMutation.isPending}
         latestPrice={latestPrice}
+        isWithdraw={confirmAction === 'reject' && isSeekerPendingWithdraw}
       />
 
       <CounterOfferModal

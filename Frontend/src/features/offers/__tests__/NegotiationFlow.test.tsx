@@ -12,6 +12,7 @@ vi.mock('../hooks/useOffers', () => ({
   useOffer: vi.fn(),
   useAcceptOffer: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useRejectOffer: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useWithdrawOffer: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCounterOffer: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 

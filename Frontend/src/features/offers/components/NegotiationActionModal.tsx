@@ -12,6 +12,7 @@ export interface NegotiationActionModalProps {
   onConfirm: () => Promise<void>;
   isSubmitting: boolean;
   latestPrice?: number | null;
+  isWithdraw?: boolean;
 }
 
 export const NegotiationActionModal: React.FC<NegotiationActionModalProps> = ({
@@ -21,14 +22,23 @@ export const NegotiationActionModal: React.FC<NegotiationActionModalProps> = ({
   onConfirm,
   isSubmitting,
   latestPrice,
+  isWithdraw = false,
 }) => {
   const { t, i18n } = useTranslation();
 
   if (!action) return null;
 
   const isAccept = action === 'accept';
-  const title = isAccept ? t('negotiation.accept') : t('negotiation.reject');
-  const notice = isAccept ? t('negotiation.acceptNotice') : t('negotiation.rejectNotice');
+  const title = isWithdraw
+    ? t('negotiation.withdraw')
+    : isAccept
+      ? t('negotiation.accept')
+      : t('negotiation.reject');
+  const notice = isWithdraw
+    ? t('negotiation.withdrawNotice')
+    : isAccept
+      ? t('negotiation.acceptNotice')
+      : t('negotiation.rejectNotice');
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} size="md">
