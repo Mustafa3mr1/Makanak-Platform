@@ -8,6 +8,7 @@ import {
   Home,
   LogOut,
   Layers,
+  Users,
 } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/store/authStore';
 
@@ -78,8 +79,23 @@ export const Sidebar: React.FC = () => {
     ...(isAdmin
       ? [
           {
-            to: '/admin/offers',
-            label: t('dashboard.allOffers', 'All Offers Audit'),
+            to: '/admin',
+            label: t('admin.dashboard', 'Admin Dashboard'),
+            icon: <Home className="w-5 h-5" />,
+          },
+          {
+            to: '/admin/users',
+            label: t('admin.users', 'Users'),
+            icon: <Users className="w-5 h-5" />,
+          },
+          {
+            to: '/admin/properties',
+            label: t('admin.properties', 'Properties'),
+            icon: <Building2 className="w-5 h-5" />,
+          },
+          {
+            to: '/admin/logs',
+            label: t('admin.logs', 'Audit Logs'),
             icon: <Layers className="w-5 h-5" />,
           },
         ]

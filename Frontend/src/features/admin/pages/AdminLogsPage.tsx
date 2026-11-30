@@ -1,0 +1,84 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
+import { Layers, AlertTriangle } from 'lucide-react';
+import { Card } from '@/shared/ui/Card';
+import { Badge } from '@/shared/ui/Badge';
+import { Button } from '@/shared/ui/Button';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { OfferStatusBadge } from '@/features/offers/components/OfferStatusBadge';
+import { formatEgp, formatDate } from '@/shared/lib/formatters';
+import { adminApi } from '../api/adminApi';
+
+export const AdminLogsPage: React.FC = () => {
+  const { t, i18n } = useTranslation();
+
+  const { data: logs, isLoading, isError, refetch } = useQuery({
+    queryKey: ['admin', 'logs'],
+    queryFn: () => adminApi.getAuditLogs(),
+  });
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold text-text-primary">{t('admin.logs')}</h1>
+        <p className="text-xs text-text-secondary mt-1">{t('admin.logsSubtitle')}</p>
+      </div>
+
+      {isError && (
+        <div role="alert" className="p-6 text-center bg-surface border border-error/20 rounded-card space-y-3">
+          <AlertTriangle className="w-8 h-8 text-error mx-auto" />
+          <p className="text-sm font-bold text-text-primary">{t('common.errorOccurred')}</p>
+          <Button variant="primary" size="sm" onClick={() => refetch()}>{t('common.retry')}</Button>
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="w-full h-14 rounded-xl" />)}
+        </div>
+      )}
+
+      {!isLoading && !isError && (!logs || logs.length === 0) && (
+        <EmptyState icon={Layers} title={t('admin.noLogsTitle')} description={t('admin.noLogsDesc')} />
+      )}
+
+      {!isLoading && !isError && logs && logs.length > 0 && (
+        <Card className="p-0 overflow-hidden border border-line">
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-sm">
+              <thead className="bg-slate-50 border-b border-line text-xs text-text-secondary uppercase">
+                <tr>
+                  <th className="py-3 px-4 text-start">{t('negotiation.userCol')}</th>
+                  <th className="py-3 px-4 text-start">{t('negotiation.actionCol')}</th>
+                  <th className="py-3 px-4 text-start">{t('nav.properties')}</th>
+                  <th className="py-3 px-4 text-start">{t('negotiation.priceCol')}</th>
+                  <th className="py-3 px-4 text-start">{t('negotiation.status')}</th>
+                  <th className="py-3 px-4 text-end">{t('negotiation.timeCol')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {logs.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50/60">
+                    <td className="py-3 px-4 font-semibold text-text-primary">
+                      {log.actorName}{' '}
+                      <Badge variant="neutral" size="sm" className="ms-1">{log.actorRole}</Badge>
+                    </td>
+                    <td className="py-3 px-4 text-xs font-medium text-text-secondary">{log.action}</td>
+                    <td className="py-3 px-4 text-xs font-medium text-text-primary">{log.targetTitle}</td>
+                    <td className="py-3 px-4 font-bold text-primary">
+                      {log.price != null ? formatEgp(log.price, i18n.language) : '—'}
+                    </td>
+                    <td className="py-3 px-4"><OfferStatusBadge status={log.status} /></td>
+                    <td className="py-3 px-4 text-end text-xs text-text-muted">{formatDate(log.createdAt, i18n.language)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+};

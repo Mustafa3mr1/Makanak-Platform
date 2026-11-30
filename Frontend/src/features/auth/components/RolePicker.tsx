@@ -17,12 +17,18 @@ export const RolePicker: React.FC<RolePickerProps> = ({ value, onChange, classNa
         {t('auth.selectRole')}
       </label>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div
+        role="radiogroup"
+        aria-label={t('auth.selectRole')}
+        className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+      >
         {/* Seeker Option */}
         <button
           type="button"
+          role="radio"
+          aria-checked={value === 'Seeker'}
           onClick={() => onChange('Seeker')}
-          className={`p-3.5 rounded-xl border text-start transition-all relative flex items-start gap-3 ${
+          className={`p-3.5 rounded-xl border text-start transition-all relative flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             value === 'Seeker'
               ? 'border-primary bg-primary-soft/40 ring-2 ring-primary/20 shadow-xs'
               : 'border-line bg-surface hover:bg-slate-50'
@@ -55,8 +61,10 @@ export const RolePicker: React.FC<RolePickerProps> = ({ value, onChange, classNa
         {/* Owner Option */}
         <button
           type="button"
+          role="radio"
+          aria-checked={value === 'Owner'}
           onClick={() => onChange('Owner')}
-          className={`p-3.5 rounded-xl border text-start transition-all relative flex items-start gap-3 ${
+          className={`p-3.5 rounded-xl border text-start transition-all relative flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             value === 'Owner'
               ? 'border-primary bg-primary-soft/40 ring-2 ring-primary/20 shadow-xs'
               : 'border-line bg-surface hover:bg-slate-50'

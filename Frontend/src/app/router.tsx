@@ -17,19 +17,10 @@ import { OwnerDashboardPage } from '@/features/offers/pages/OwnerDashboardPage';
 import { OwnerOffersPage } from '@/features/offers/pages/OwnerOffersPage';
 import { OwnerPropertiesPage } from '@/features/properties/pages/OwnerPropertiesPage';
 import { PropertyFormPage } from '@/features/properties/pages/PropertyFormPage';
-
-// Placeholder screen component for subsequent phases
-const PlaceholderScreen: React.FC<{ title: string; phase: string }> = ({ title, phase }) => (
-  <div className="max-w-4xl mx-auto py-16 px-4 text-center">
-    <div className="inline-block p-4 bg-blue-50 text-brand-primary rounded-2xl mb-4 font-bold text-sm">
-      Phase {phase} Scope
-    </div>
-    <h2 className="text-2xl font-extrabold text-slate-900 mb-2">{title}</h2>
-    <p className="text-sm text-slate-500 max-w-md mx-auto">
-      This page will be implemented in its designated phase per the approved roadmap.
-    </p>
-  </div>
-);
+import { AdminDashboardPage } from '@/features/admin/pages/AdminDashboardPage';
+import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage';
+import { AdminPropertiesPage } from '@/features/admin/pages/AdminPropertiesPage';
+import { AdminLogsPage } from '@/features/admin/pages/AdminLogsPage';
 
 const withRole = (allowedRoles: ('Owner' | 'Seeker' | 'Admin')[], element: React.ReactNode) => (
   <ProtectedRoute allowedRoles={allowedRoles}>{element}</ProtectedRoute>
@@ -66,10 +57,11 @@ export const router = createBrowserRouter([
       { path: 'owner/offers', element: withRole(['Owner'], <OwnerOffersPage />) },
       { path: 'owner/offers/:publicId', element: withRole(['Owner'], <OfferDetailsPage />) },
       { path: 'properties/new', element: withRole(['Owner'], <PropertyFormPage />) },
-      {
-        path: 'admin/offers',
-        element: withRole(['Admin'], <PlaceholderScreen title="Admin Audit: All Offers" phase="4" />),
-      },
+      { path: 'admin', element: withRole(['Admin'], <AdminDashboardPage />) },
+      { path: 'admin/users', element: withRole(['Admin'], <AdminUsersPage />) },
+      { path: 'admin/properties', element: withRole(['Admin'], <AdminPropertiesPage />) },
+      { path: 'admin/logs', element: withRole(['Admin'], <AdminLogsPage />) },
+      { path: 'admin/offers', element: withRole(['Admin'], <AdminLogsPage />) },
     ],
   },
   {

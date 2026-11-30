@@ -1,0 +1,97 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Building2, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { Card } from '@/shared/ui/Card';
+import { Badge } from '@/shared/ui/Badge';
+import { Button } from '@/shared/ui/Button';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { useToast } from '@/shared/ui/ToastContext';
+import { formatEgp, formatArea } from '@/shared/lib/formatters';
+import { getPropertyStatusBadge, getListingTypeBadge } from '@/features/properties/utils';
+import { adminApi } from '../api/adminApi';
+
+export const AdminPropertiesPage: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const { success } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: properties, isLoading, isError, refetch } = useQuery({
+    queryKey: ['admin', 'properties'],
+    queryFn: () => adminApi.getProperties(),
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: (id: string) => adminApi.togglePropertyVisibility(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'properties'] });
+      success(t('common.success'), t('admin.propertyVisibilityUpdated'));
+    },
+  });
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold text-text-primary">{t('admin.properties')}</h1>
+        <p className="text-xs text-text-secondary mt-1">{t('admin.propertiesSubtitle')}</p>
+      </div>
+
+      {isError && (
+        <div role="alert" className="p-6 text-center bg-surface border border-error/20 rounded-card space-y-3">
+          <AlertTriangle className="w-8 h-8 text-error mx-auto" />
+          <p className="text-sm font-bold text-text-primary">{t('common.errorOccurred')}</p>
+          <Button variant="primary" size="sm" onClick={() => refetch()}>{t('common.retry')}</Button>
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="w-full h-20 rounded-xl" />)}
+        </div>
+      )}
+
+      {!isLoading && !isError && (!properties || properties.length === 0) && (
+        <EmptyState icon={Building2} title={t('property.noPropertiesFound')} description={t('property.noPropertiesFoundDesc')} />
+      )}
+
+      {!isLoading && !isError && properties && properties.length > 0 && (
+        <div className="space-y-3">
+          {properties.map((prop) => {
+            const statusBadge = getPropertyStatusBadge(prop.status, prop.listingType, t);
+            const listingBadge = getListingTypeBadge(prop.listingType, t);
+
+            return (
+              <Card key={prop.publicId} className="p-4 border border-line flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={listingBadge.variant} size="sm">{listingBadge.label}</Badge>
+                    <Badge variant={statusBadge.variant} size="sm">{statusBadge.label}</Badge>
+                    {prop.isHidden && <Badge variant="error" size="sm">{t('admin.hidden')}</Badge>}
+                  </div>
+                  <h2 className="text-base font-bold text-text-primary truncate">{prop.title}</h2>
+                  <p className="text-xs text-text-secondary">
+                    {prop.city} • {prop.ownerName} • {formatArea(prop.areaSqm)}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between md:justify-end gap-4 shrink-0">
+                  <span className="text-base font-extrabold text-primary">{formatEgp(prop.price, i18n.language)}</span>
+                  <Button
+                    variant={prop.isHidden ? 'primary' : 'secondary'}
+                    size="sm"
+                    leftIcon={prop.isHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                    isLoading={toggleMutation.isPending}
+                    onClick={() => toggleMutation.mutate(prop.publicId)}
+                  >
+                    {prop.isHidden ? t('admin.approve') : t('admin.hide')}
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
