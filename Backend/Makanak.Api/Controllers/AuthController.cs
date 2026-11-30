@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Makanak.Application.Common.Interfaces;
@@ -67,5 +67,17 @@ public class AuthController : ControllerBase
 
         var response = await _authService.LoginAsync(request, cancellationToken);
         return Ok(response);
+    }
+
+    /// <summary>
+    /// Logs out the current authenticated user (API symmetry; stateless JWT has no server-side session to revoke in MVP).
+    /// </summary>
+    [HttpPost("logout")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public IActionResult Logout()
+    {
+        return NoContent();
     }
 }

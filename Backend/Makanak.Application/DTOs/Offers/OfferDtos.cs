@@ -1,4 +1,4 @@
-using Makanak.Domain.Enums;
+﻿using Makanak.Domain.Enums;
 
 namespace Makanak.Application.DTOs.Offers;
 
@@ -59,4 +59,8 @@ public record CreateOfferRequestDto(
 
 public record CounterOfferRequestDto(
     decimal CounterPrice
+);
+
+public record WithdrawOfferRequestDto(
+    string? RowVersion
 );

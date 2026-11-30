@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Offers;
@@ -162,12 +162,20 @@ public sealed class OfferRepository : IOfferRepository
         return new PagedResult<OfferListItemDto>(items, totalCount, page, pageSize);
     }
 
-    public async Task<(int PendingOffers, int TotalOffers)> GetOwnerOfferCountsAsync(long ownerId, CancellationToken cancellationToken = default)
+    public async Task<(int PendingOffers, int TotalOffers, int AcceptedDeals, int RejectedOffers)> GetOwnerOfferCountsAsync(long ownerId, CancellationToken cancellationToken = default)
     {
         var query = _context.Offers.AsNoTracking().Where(o => o.Property.OwnerId == ownerId && !o.Property.IsDeleted);
-        var total = await query.CountAsync(cancellationToken);
-        var pending = await query.Where(o => o.Status == OfferStatus.Pending).CountAsync(cancellationToken);
-        return (pending, total);
+        var counts = await query
+            .GroupBy(o => o.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        int pending = counts.FirstOrDefault(x => x.Status == OfferStatus.Pending)?.Count ?? 0;
+        int countered = counts.FirstOrDefault(x => x.Status == OfferStatus.Countered)?.Count ?? 0;
+        int accepted = counts.FirstOrDefault(x => x.Status == OfferStatus.Accepted)?.Count ?? 0;
+        int rejected = counts.FirstOrDefault(x => x.Status == OfferStatus.Rejected)?.Count ?? 0;
+
+        return (pending, pending + countered + accepted + rejected, accepted, rejected);
     }
 
     public async Task<Makanak.Application.DTOs.Dashboard.SeekerDashboardDto> GetSeekerDashboardCountsAsync(long seekerId, CancellationToken cancellationToken = default)
