@@ -427,6 +427,11 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
+# --- Makanak: local environment overrides (never commit) ---
+.env.local
+*.env.local
+.env.*.local
+
 # --- Makanak: runtime & build artifacts (never commit) ---
 # Frontend production build output
 Frontend/dist/
