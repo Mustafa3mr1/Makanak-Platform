@@ -7,16 +7,24 @@
 <br/>
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![EF Core](https://img.shields.io/badge/EF%20Core-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://learn.microsoft.com/en-us/ef/core/)
-[![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/en-us/sql-server)
-[![JWT](https://img.shields.io/badge/JWT-Bearer-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)](https://jwt.io/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
-[![Build](https://img.shields.io/badge/Build-Passing-brightgreen?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/Mustafa3mr1/Makanak-Platform)
-[![DEPI](https://img.shields.io/badge/DEPI-Graduation%20Project-blue?style=for-the-badge)](https://depi.gov.eg/)
+[![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://learn.microsoft.com/aspnet/core/)
+[![EF Core](https://img.shields.io/badge/EF%20Core-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://learn.microsoft.com/ef/core/)
+[![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
 <br/>
 
-> **Makanak** *(Arabic: مكانك — "Your Place")* is a production-grade B2C real estate marketplace that eliminates the middleman. Property owners list directly. Seekers negotiate directly. The platform enforces fairness with a structured **2-round negotiation engine** backed by an immutable audit trail.
+> **Makanak** *(Arabic: مكانك — "Your Place")* is a production-ready B2C real estate marketplace that removes the middleman. Owners list properties directly; seekers negotiate directly. Fairness is enforced by a structured **two-round negotiation engine** backed by an immutable audit trail.
+
+### 🔗 Live Deployment
+
+| Resource | URL |
+|---|---|
+| **API** | **https://makanak-api.runasp.net** |
+| **Swagger UI** | **https://makanak-api.runasp.net/index.html** |
 
 </div>
 
@@ -24,79 +32,88 @@
 
 ## 📋 Table of Contents
 
-- [✨ Features](#-features)
-- [🏛️ Architecture Overview](#-architecture-overview)
-- [🗃️ Entity Relationship Diagram](#-entity-relationship-diagram)
-- [⚙️ Tech Stack](#-tech-stack)
-- [📁 Project Structure](#-project-structure)
-- [🚀 Getting Started](#-getting-started)
-- [🔌 API Reference](#-api-reference)
-- [🔄 Negotiation Engine](#-negotiation-engine)
-- [🔐 Security Architecture](#-security-architecture)
-- [🏗️ Key Design Decisions](#-key-design-decisions)
-- [🤝 Contributing](#-contributing)
-- [👥 Team](#-team)
+- [Overview](#-overview)
+- [Tech Stack](#-tech-stack)
+- [Core Features](#-core-features)
+- [Architecture](#-architecture)
+- [Repository Structure](#-repository-structure)
+- [Quick Start (Zero-Config Frontend)](#-quick-start-zero-config-frontend)
+- [Local Development](#-local-development)
+- [API Reference](#-api-reference)
+- [Negotiation Engine](#-negotiation-engine)
+- [Security & Reliability](#-security--reliability)
+- [Testing & Verification](#-testing--verification)
+- [Branching & Contributing](#-branching--contributing)
+- [Team](#-team)
 
 ---
 
-## ✨ Features
+## ✨ Overview
+
+Makanak is a full-stack real estate platform delivered as a **Clean Architecture** ASP.NET Core API plus a **bilingual (Arabic/English, RTL/LTR)** React single-page application.
+
+- Owners publish listings, upload photos, and manage incoming offers.
+- Seekers search with multi-criteria filters and negotiate through a bounded counter-offer flow.
+- Admins moderate users and listings and monitor platform activity.
+
+The backend is deployed to MonsterASP.NET on SQL Server; the frontend needs **no configuration** to talk to it after a fresh `git pull`.
+
+---
+
+## 🧱 Tech Stack
+
+### Backend — `Backend/`
+
+| Concern | Technology |
+|---|---|
+| Runtime / Framework | **.NET 10**, **ASP.NET Core 10** Web API |
+| Architecture | **Clean Architecture**: `Domain → Application → Infrastructure → Api` |
+| ORM / Database | **Entity Framework Core 10**, **SQL Server** |
+| Authentication | **JWT Bearer** (HMAC-SHA256) with ASP.NET Core Identity |
+| Authorization | Role-based (`Admin`, `Owner`, `Seeker`) |
+| Error Handling | **RFC 7807 `ProblemDetails`** on every failure path |
+| API Docs | **Swagger / OpenAPI** (Swashbuckle) with Bearer support |
+| Patterns | Repository + Unit of Work, optimistic concurrency (`RowVersion`) |
+
+### Frontend — `Frontend/`
+
+| Concern | Technology |
+|---|---|
+| UI | **React 18** + **TypeScript** |
+| Build Tool | **Vite 5** |
+| Styling | **Tailwind CSS** |
+| State | **Zustand** |
+| HTTP | **Axios** (interceptors for JWT + ProblemDetails mapping) |
+| i18n | **i18next** — Arabic (`ar`, RTL) and English (`en`, LTR) |
+| Testing | **Vitest** + React Testing Library |
+
+---
+
+## 🚀 Core Features
 
 | Feature | Description |
 |---|---|
-| 🏠 **Direct Listings** | Owners post properties with full details — no broker involvement |
-| 🤝 **Negotiation Engine** | Structured 2-round counter-offer system with enforced state machine |
-| 📜 **Immutable Audit Trail** | Every negotiation action is logged permanently (`NegotiationHistory`) |
-| 🔐 **JWT Authentication** | HMAC-SHA256 Bearer tokens with secure claims-based identity |
-| 🛡️ **Hybrid ID Pattern** | Internal `long Id` for DB performance + external `Guid PublicId` for IDOR-safe API surface |
-| ⚡ **Optimistic Concurrency** | `RowVersion` on `Property` and `Offer` prevents lost-update race conditions |
-| 🧱 **Clean Architecture** | Strict 4-layer dependency rule: `Domain → Application → Infrastructure → API` |
-| 📐 **Unit of Work + Repository** | Full abstraction over EF Core — application layer never touches DbContext |
-| 🌐 **RFC 7807 Problem Details** | Machine-readable, standardised error responses across all endpoints |
-| 📖 **Swagger + Bearer UI** | Interactive API docs with one-click JWT authorization |
+| 🔐 **Role-Based Authentication** | Registration/login for `Owner` and `Seeker`; seeded `Admin`. JWT claims carry the role and public ID. |
+| 🏠 **Property Listings** | Create, update, and soft-delete listings with multi-criteria filtering (query, city, type, listing type, price range, sorting, paging). |
+| 🖼️ **Image Uploads** | Up to **10 images** per property (JPEG/PNG/WebP, 5 MB each, magic-byte validated) stored under `wwwroot/uploads` and served statically. |
+| 🗑️ **Soft Delete** | Listings are flagged `IsDeleted`/`DeletedAt` and filtered out of all reads — data stays audit-safe. |
+| 🤝 **Two-Round Negotiation** | Seekers submit an offer → owners counter once → seekers accept or reject. Further counters are blocked at the domain level. |
+| 📜 **Full History Tracking** | Every action (`Submitted`, `Countered`, `Accepted`, `Rejected`, `Withdrawn`) is written to an append-only `NegotiationHistory`. |
+| 📊 **Owner Dashboard** | Aggregated listing and offer statistics per owner. |
+| 🛡️ **Admin Moderation Panel** | Platform stats, user activation toggle, property visibility moderation, and offer audit log. |
+| 🌐 **Bilingual UI** | Complete Arabic and English copy with automatic `dir="rtl"/"ltr"` switching. |
 
 ---
 
-## 🏛️ Architecture Overview
-
-Makanak follows **Clean Architecture** with strict inward-only dependency flow. No outer layer leaks into an inner layer.
+## 🏛️ Architecture
 
 ```mermaid
-flowchart TD
-    subgraph API ["🌐 API Layer (Makanak.Api)"]
-        CTRL["Controllers\n(AuthController, PropertiesController, OffersController)"]
-        MW["Middleware\n(GlobalExceptionHandler, ProblemDetails)"]
-        PROG["Program.cs\n(DI Composition Root)"]
-    end
-
-    subgraph INF ["⚙️ Infrastructure Layer (Makanak.Infrastructure)"]
-        DB["ApplicationDbContext\n(EF Core + SQL Server)"]
-        CFG["Entity Configurations\n(IEntityTypeConfiguration)"]
-        REPO["Repositories\n(Property, Offer, NegotiationHistory, User)"]
-        UOW["UnitOfWork"]
-        SVC["Services\n(AuthService, NegotiationService, PropertyService)"]
-        JWT["JwtTokenService"]
-        CUR["CurrentUserService"]
-        DI["DependencyInjection.cs"]
-    end
-
-    subgraph APP ["📋 Application Layer (Makanak.Application)"]
-        IUOW["IUnitOfWork"]
-        IREPO["IPropertyRepository\nIOfferRepository\nINegotiationHistoryRepository\nIUserRepository"]
-        ISVC["IAuthService\nINegotiationService\nIPropertyService"]
-        ICUS["ICurrentUserService"]
-        DTOS["DTOs\n(Auth, Offers, Properties)"]
-    end
-
-    subgraph DOM ["🏗️ Domain Layer (Makanak.Domain)"]
-        ENT["Entities\n(BaseEntity, ApplicationUser,\nProperty, PropertyImage,\nOffer, NegotiationHistory)"]
-        ENUM["Enums\n(UserType, OfferStatus,\nPropertyStatus, NegotiationActionType)"]
-        EXC["Domain Exceptions\n(DomainException, AuthException,\nInvalidOfferOperationException...)"]
-    end
-
-    API -->|depends on| APP
-    INF -->|implements| APP
-    APP -->|depends on| DOM
-    INF -->|depends on| DOM
+flowchart LR
+    API["🌐 Makanak.Api<br/>Controllers · Middleware · Swagger"] --> APP["📋 Makanak.Application<br/>Interfaces · DTOs · Use cases"]
+    INF["⚙️ Makanak.Infrastructure<br/>EF Core · Repositories · JWT · Services"] -->|implements| APP
+    APP --> DOM["🏗️ Makanak.Domain<br/>Entities · Enums · Domain rules"]
+    INF --> DOM
+    API -.->|DI wires| INF
 
     style DOM fill:#1a1a2e,stroke:#e94560,color:#fff
     style APP fill:#16213e,stroke:#0f3460,color:#fff
@@ -104,562 +121,303 @@ flowchart TD
     style API fill:#533483,stroke:#e94560,color:#fff
 ```
 
-### Dependency Rule
+**Dependency rule** — dependencies point inward only:
 
 ```
-Makanak.Domain          ← No dependencies (pure business logic)
-Makanak.Application     ← Depends on Domain only
-Makanak.Infrastructure  ← Implements Application interfaces; depends on Domain
-Makanak.Api             ← Depends on Application (DI wires Infrastructure)
+Makanak.Domain          ← pure business logic, no dependencies
+Makanak.Application     ← depends on Domain
+Makanak.Infrastructure  ← implements Application contracts, uses EF Core / Identity
+Makanak.Api             ← composition root, depends on Application
+```
+
+Key data model: `ApplicationUser`, `Property`, `PropertyImage`, `Offer`, `NegotiationHistory`. Every entity exposes an internal `long Id` for joins/indexes and a `Guid PublicId` for all API routes (IDOR-safe).
+
+---
+
+## 📁 Repository Structure
+
+```
+Makanak-Platform/
+├── Backend/
+│   ├── Makanak.Domain/          # Entities, enums, domain exceptions & invariants
+│   ├── Makanak.Application/     # Interfaces, DTOs, contracts (no EF/SQL)
+│   ├── Makanak.Infrastructure/  # DbContext, migrations, repositories, JWT, services, seeder
+│   ├── Makanak.Api/             # Controllers, Program.cs, appsettings
+│   └── tests/Makanak.Tests/     # xUnit unit + integration tests
+├── Frontend/
+│   ├── src/app/                 # Routing & layout shell
+│   ├── src/features/            # auth, properties, offers, dashboard, admin
+│   ├── src/shared/              # api client, UI kit, i18n, formatters
+│   ├── .env.example             # Copy to .env for local overrides (never commit .env)
+│   └── package.json
+├── docs/
+│   ├── api-contract.md          # Authoritative API contract
+│   └── openapi.json             # Exported OpenAPI specification
+├── plan/                        # Architecture decision records
+└── README.md
 ```
 
 ---
 
-## 🗃️ Entity Relationship Diagram
+## ⚡ Quick Start (Zero-Config Frontend)
 
-```mermaid
-erDiagram
-    ApplicationUser {
-        long Id PK
-        guid PublicId UK
-        string UserName
-        string Email
-        string PasswordHash
-        int UserType
-    }
+After `git pull`, **the frontend connects to the live production API automatically** — no `.env` file required.
 
-    Property {
-        long Id PK
-        guid PublicId UK
-        string Title
-        string Description
-        decimal Price
-        string City
-        string Address
-        int Status
-        long OwnerId FK
-        byte[] RowVersion
-    }
-
-    PropertyImage {
-        long Id PK
-        guid PublicId UK
-        string ImageUrl
-        bool IsPrimary
-        long PropertyId FK
-    }
-
-    Offer {
-        long Id PK
-        guid PublicId UK
-        decimal InitialPrice
-        decimal CounterPrice
-        int RoundNumber
-        int Status
-        long PropertyId FK
-        long SeekerId FK
-        byte[] RowVersion
-    }
-
-    NegotiationHistory {
-        long Id PK
-        guid PublicId UK
-        int ActionType
-        decimal PriceAtAction
-        int RoundNumber
-        datetime CreatedAt
-        long OfferId FK
-        long ActorId FK
-    }
-
-    ApplicationUser ||--o{ Property : "owns"
-    ApplicationUser ||--o{ Offer : "submits"
-    ApplicationUser ||--o{ NegotiationHistory : "acts in"
-    Property ||--o{ PropertyImage : "has"
-    Property ||--o{ Offer : "receives"
-    Offer ||--o{ NegotiationHistory : "generates"
+```bash
+cd Frontend
+npm install
+npm run dev        # → http://localhost:5173
 ```
+
+### How the zero-config default works
+
+`Frontend/src/shared/api/env.ts` defines the fallback:
+
+```ts
+export const DEFAULT_API_BASE_URL = 'https://makanak-api.runasp.net';
+
+export const apiBaseUrl: string =
+  import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL;
+```
+
+Both the Axios client (`src/shared/api/client.ts`) and the auth store use `apiBaseUrl`, so requests go straight to the live API unless you explicitly override them. The live API's CORS configuration allows `http://localhost:5173` and `http://localhost:3000`.
+
+### Seeded demo accounts
+
+On a fresh database (with `SeedDatabaseOnStartup: true`) the seeder creates these idempotent demo accounts:
+
+| Role | Email | Password |
+|---|---|---|
+| **Admin** | `admin@makanak.com` | `Admin@12345` |
+| Owner | `owner1@makanak.com` | `Owner@12345` |
+| Owner | `owner2@makanak.com` | `Owner@12345` |
+| Seeker | `seeker1@makanak.com` | `Seeker@12345` |
+| Seeker | `seeker2@makanak.com` | `Seeker@12345` |
+
+> ⚠️ Demo credentials exist for evaluation only. Rotate or disable seeding (`SeedDatabaseOnStartup: false`) before a real production launch.
 
 ---
 
-## ⚙️ Tech Stack
-
-| Layer | Technology | Version | Purpose |
-|---|---|---|---|
-| **Runtime** | .NET | 10.0 | Application platform |
-| **Framework** | ASP.NET Core | 10.0 | Web API host |
-| **ORM** | Entity Framework Core | 10.0 | Database abstraction |
-| **Database** | SQL Server | 2022 | Persistent storage |
-| **Identity** | ASP.NET Core Identity | 10.0 | User management & password hashing |
-| **Auth** | JWT Bearer (HMAC-SHA256) | 10.0 | Stateless authentication |
-| **API Docs** | Swashbuckle / Swagger | 10.3.1 | Interactive API explorer |
-| **OpenAPI** | Microsoft.OpenApi | 2.7.5 | Schema generation |
-| **Architecture** | Clean Architecture + DDD | — | Structural pattern |
-| **Pattern** | Unit of Work + Repository | — | Data access abstraction |
-| **Error Handling** | RFC 7807 ProblemDetails | — | Standardised error responses |
-
----
-
-## 📁 Project Structure
-
-```
-📦 Makanak-Platform/
-├── 📂 Backend/
-│   ├── 📂 Makanak.Domain/                  ← 🏗️ Core business rules (no dependencies)
-│   │   ├── 📂 Entities/
-│   │   │   ├── BaseEntity.cs               ← long Id + Guid PublicId
-│   │   │   ├── ApplicationUser.cs          ← IdentityUser<long> + PublicId
-│   │   │   ├── Property.cs                 ← Listing entity + RowVersion
-│   │   │   ├── PropertyImage.cs            ← IsPrimary flag for carousel
-│   │   │   ├── Offer.cs                    ← Counter() enforces 2-round limit
-│   │   │   └── NegotiationHistory.cs       ← Append-only audit log
-│   │   ├── 📂 Enums/
-│   │   │   ├── UserType.cs                 ← Owner=1, Seeker=2, Admin=3
-│   │   │   ├── OfferStatus.cs              ← Pending=1, Countered=2, Accepted=3, Rejected=4
-│   │   │   ├── PropertyStatus.cs           ← Available=1, Pending=2, Sold=3
-│   │   │   ├── PropertyType.cs             ← Apartment, Villa, Office, Duplex, Townhouse
-│   │   │   ├── ListingType.cs              ← Sale, Rent
-│   │   │   ├── Features.cs                 ← [Flags] Parking, Security, Balcony, Elevator...
-│   │   │   └── NegotiationActionType.cs    ← Submitted=1, Countered=2, Accepted=3, Rejected=4
-│   │   └── 📂 Exceptions/
-│   │       ├── DomainException.cs          ← Base domain exception
-│   │       ├── AuthException.cs
-│   │       ├── InvalidOfferOperationException.cs
-│   │       ├── InvalidPropertyOperationException.cs
-│   │       ├── NegotiationLimitExceededException.cs
-│   │       └── PropertyUnavailableException.cs
-│   │
-│   ├── 📂 Makanak.Application/             ← 📋 Use cases & contracts (no EF/SQL)
-│   │   ├── 📂 Common/Interfaces/
-│   │   │   ├── IUnitOfWork.cs
-│   │   │   ├── IPropertyRepository.cs
-│   │   │   ├── IOfferRepository.cs
-│   │   │   ├── INegotiationHistoryRepository.cs
-│   │   │   ├── IUserRepository.cs
-│   │   │   ├── ICurrentUserService.cs
-│   │   │   ├── IDbTransactionProxy.cs
-│   │   │   ├── IFileStorageService.cs      ← Local disk file storage contract
-│   │   │   ├── IDashboardService.cs        ← Owner & Seeker dashboard statistics
-│   │   │   └── IServiceContracts.cs        ← IAuthService, INegotiationService, IPropertyService, IUserService
-│   │   └── 📂 DTOs/
-│   │       ├── 📂 Auth/                    ← RegisterRequest, LoginRequest, AuthResponse, UserProfile
-│   │       ├── 📂 Offers/                  ← CreateOffer, CounterOffer, OfferDetails, OfferListItem
-│   │       ├── 📂 Properties/              ← CreateProperty, UpdateProperty, PropertyDetails, PropertyListItem
-│   │       └── 📂 Dashboard/               ← OwnerDashboardDto, SeekerDashboardDto
-│   │
-│   ├── 📂 Makanak.Infrastructure/          ← ⚙️ EF Core, JWT, Repositories (implements Application)
-│   │   ├── 📂 Data/
-│   │   │   ├── ApplicationDbContext.cs
-│   │   │   ├── DevDataSeeder.cs            ← Seeds realistic Egyptian properties & users
-│   │   │   └── 📂 Configurations/          ← 5× IEntityTypeConfiguration<T>
-│   │   ├── 📂 Identity/
-│   │   │   ├── JwtTokenService.cs          ← HMAC-SHA256 token generation
-│   │   │   └── CurrentUserService.cs       ← Claims → long Id + Guid PublicId
-│   │   ├── 📂 Repositories/
-│   │   │   ├── UnitOfWork.cs
-│   │   │   ├── PropertyRepository.cs
-│   │   │   ├── OfferRepository.cs
-│   │   │   ├── NegotiationHistoryRepository.cs
-│   │   │   ├── UserRepository.cs
-│   │   │   └── DbTransactionProxy.cs
-│   │   ├── 📂 Services/
-│   │   │   ├── AuthService.cs
-│   │   │   ├── NegotiationService.cs
-│   │   │   ├── PropertyService.cs
-│   │   │   ├── UserService.cs
-│   │   │   ├── DashboardService.cs
-│   │   │   └── LocalDiskFileStorageService.cs
-│   │   └── DependencyInjection.cs          ← All service registrations
-│   │
-│   ├── 📂 Makanak.Api/                     ← 🌐 HTTP entry point
-│   │   ├── 📂 Controllers/
-│   │   │   ├── AuthController.cs           ← /api/auth
-│   │   │   ├── UsersController.cs          ← /api/users/me
-│   │   │   ├── PropertiesController.cs     ← /api/properties & /images
-│   │   │   ├── OffersController.cs         ← /api/offers
-│   │   │   └── DashboardController.cs      ← /api/dashboard/owner & /seeker
-│   │   └── Program.cs                      ← DI composition root + middleware pipeline
-│   │
-│   └── 📂 tests/
-│       └── 📂 Makanak.Tests/               ← 🧪 Unit & end-to-end integration test suite
-│
-├── 📂 docs/
-│   ├── openapi.json                        ← Exported Swagger / OpenAPI 3.0 specification
-│   └── api-contract.md                     ← Single source of truth API contract
-└── 📂 plan/
-    └── makanak_mvp_erd.md                  ← Architecture decision records
-```
-
----
-
-## 🚀 Getting Started
+## 💻 Local Development
 
 ### Prerequisites
 
 | Requirement | Version |
 |---|---|
-| [.NET SDK](https://dotnet.microsoft.com/download) | **10.0+** |
-| [SQL Server](https://www.microsoft.com/en-us/sql-server/sql-server-downloads) | 2019+ (or LocalDB) |
-| [Git](https://git-scm.com/) | Any recent |
+| [.NET SDK](https://dotnet.microsoft.com/download) | 10.0+ |
+| [SQL Server](https://www.microsoft.com/sql-server) | 2019+ or LocalDB |
+| [Node.js](https://nodejs.org/) | 20+ |
+| Git | Any recent |
 
-### 1. Clone the Repository
+### Backend
 
-```bash
-git clone https://github.com/Mustafa3mr1/Makanak-Platform.git
-cd Makanak-Platform
-```
-
-### 2. Configure Application Settings
-
-Navigate to `Backend/Makanak.Api/` and create or edit `appsettings.json`:
+1. Configure `Backend/Makanak.Api/appsettings.json` (or user-secrets):
 
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=.;Database=MakanakDb;Trusted_Connection=True;TrustServerCertificate=True;"
+    "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=MakanakDb;Trusted_Connection=True;TrustServerCertificate=True"
   },
-  "JwtSettings": {
-    "SecretKey": "YOUR-SUPER-SECRET-KEY-MIN-32-CHARS!!",
-    "Issuer": "MakanakApi",
-    "Audience": "MakanakClients",
-    "ExpiryMinutes": 60
-  }
+  "Jwt": {
+    "Secret": "<at-least-32-character-signing-key>",
+    "Issuer": "makanak-api",
+    "Audience": "makanak-clients",
+    "ExpiryMinutes": 1440
+  },
+  "Cors": {
+    "AllowedOrigins": [ "http://localhost:5173", "http://localhost:3000" ]
+  },
+  "SeedDatabaseOnStartup": true,
+  "EnableSwagger": true
 }
 ```
 
-> ⚠️ **Never commit real secrets.** Use `dotnet user-secrets` or environment variables in production.
-
-### 3. Apply Database Migrations
+2. Apply migrations and run:
 
 ```bash
-cd Backend/Makanak.Api
+dotnet ef database update \
+  --project Backend/Makanak.Infrastructure \
+  --startup-project Backend/Makanak.Api
 
-# Apply migrations to create the database schema
-dotnet ef database update --project ../Makanak.Infrastructure/Makanak.Infrastructure.csproj
-```
-
-### 4. Run the API
-
-```bash
 dotnet run --project Backend/Makanak.Api/Makanak.Api.csproj
 ```
 
-The API will be available at:
-
-| Environment | URL |
+| Profile | URL |
 |---|---|
-| HTTP | `http://localhost:5000` |
-| HTTPS | `https://localhost:5001` |
-| Swagger UI | `http://localhost:5000/swagger` |
+| HTTP | `http://localhost:5199` |
+| HTTPS | `https://localhost:7211` |
+| Swagger UI | `http://localhost:5199/index.html` *(served at the app root)* |
 
-### 5. Test Authentication in Swagger
+> 💡 **Never commit secrets.** Use `dotnet user-secrets` or environment variables. `appsettings.Production.json` is gitignored.
 
-1. Open `http://localhost:5000/swagger`
-2. Call `POST /api/auth/register` to create an account
-3. Call `POST /api/auth/login` — copy the `token` from the response
-4. Click the **🔒 Authorize** button at the top of Swagger
-5. Paste: `Bearer <your-token-here>` and click **Authorize**
-6. All `[Authorize]` endpoints are now unlocked ✅
+### Frontend against a local backend
+
+Create a gitignored `Frontend/.env` to override the live default:
+
+```bash
+# Frontend/.env
+VITE_API_BASE_URL=http://localhost:5000
+```
+
+`Frontend/.env.example` documents the expected variable. Use whichever URL your API profile exposes (for example `http://localhost:5199` from the default `launchSettings.json`). `.env`, `.env.local`, and `*.env.local` are all ignored by Git.
 
 ---
 
 ## 🔌 API Reference
 
+All external identifiers are **GUIDs** (`publicId`), never internal integer IDs. Errors follow **RFC 7807 `ProblemDetails`**.
+
 ### Authentication & Users
 
-| Method | Endpoint | Auth | Description |
+| Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | Public | Register as Owner or Seeker |
-| `POST` | `/api/auth/login` | Public | Login and receive signed JWT token |
-| `GET` | `/api/users/me` | 🔒 Authenticated | Get current authenticated user profile |
-| `PUT` | `/api/users/me` | 🔒 Authenticated | Update profile (fullName, phoneNumber) |
-
-<details>
-<summary>📋 Register Request Body</summary>
-
-```json
-{
-  "fullName": "Ahmed Hassan",
-  "email": "ahmed@example.com",
-  "password": "Password123!",
-  "userType": "Owner",
-  "phoneNumber": "+201001234567"
-}
-```
-`userType`: `"Owner"` or `"Seeker"` (string enum).
-
-</details>
-
-<details>
-<summary>📋 Login & Register Response</summary>
-
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "expiresAt": "2026-11-25T12:00:00Z",
-  "user": {
-    "publicId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-    "fullName": "Ahmed Hassan",
-    "email": "ahmed@example.com",
-    "userType": "Owner",
-    "phoneNumber": "+201001234567"
-  }
-}
-```
-
-</details>
-
----
+| `POST` | `/api/Auth/register` | Public | Register as `Owner` or `Seeker` |
+| `POST` | `/api/Auth/login` | Public | Authenticate and receive a JWT |
+| `POST` | `/api/Auth/logout` | Authenticated | Best-effort logout |
+| `GET` | `/api/Users/me` | Authenticated | Current user profile |
+| `PUT` | `/api/Users/me` | Authenticated | Update profile |
 
 ### Properties
 
-| Method | Endpoint | Auth | Description |
+| Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/api/properties` | Public | Search available properties (filtered, sorted, paged) |
-| `GET` | `/api/properties/{publicId}` | Public | Get single property details (404 for non-owner if unavailable) |
-| `GET` | `/api/properties/mine` | 🔒 Owner | Get owner's properties with optional status filter (paged) |
-| `POST` | `/api/properties` | 🔒 Owner | Create a new property listing |
-| `PUT` | `/api/properties/{publicId}` | 🔒 Owner | Update listing (RowVersion concurrency-protected) |
-| `DELETE` | `/api/properties/{publicId}` | 🔒 Owner | Soft-delete property listing (audit-safe) |
-| `POST` | `/api/properties/{publicId}/images` | 🔒 Owner | Upload up to 10 images (JPEG/PNG/WebP, max 5MB, magic-byte checked) |
-| `PUT` | `/api/properties/{publicId}/images/{imageId}/primary` | 🔒 Owner | Set image as primary |
-| `DELETE` | `/api/properties/{publicId}/images/{imageId}` | 🔒 Owner | Delete image (auto-promotes next image if primary) |
-
-<details>
-<summary>📋 Create Property Request</summary>
-
-```json
-{
-  "title": "Modern 3BR Apartment in Zamalek",
-  "description": "Fully furnished, Nile view, 24/7 security",
-  "price": 8500000.00,
-  "listingType": "Sale",
-  "propertyType": "Apartment",
-  "city": "Cairo",
-  "address": "12 Hassan Sabry St, Zamalek",
-  "bedrooms": 3,
-  "bathrooms": 2,
-  "areaSqm": 185.00,
-  "latitude": 30.0626,
-  "longitude": 31.2197,
-  "features": ["Balcony", "Elevator", "Security", "AirConditioning"]
-}
-```
-
-</details>
-
----
+| `GET` | `/api/Properties` | Public | Filtered, sorted, paged listing search |
+| `GET` | `/api/Properties/{publicId}` | Public | Property details |
+| `GET` | `/api/Properties/mine` | Owner | Owner's listings (optional status filter) |
+| `POST` | `/api/Properties` | Owner | Create a listing |
+| `PUT` | `/api/Properties/{publicId}` | Owner | Update (concurrency-protected) |
+| `DELETE` | `/api/Properties/{publicId}` | Owner | Soft delete |
+| `POST` | `/api/Properties/{publicId}/images` | Owner | Upload up to 10 images |
+| `PUT` | `/api/Properties/{publicId}/images/{imageId}/primary` | Owner | Set primary image |
+| `DELETE` | `/api/Properties/{publicId}/images/{imageId}` | Owner | Delete image |
 
 ### Offers & Negotiation
 
-| Method | Endpoint | Auth | Description |
+| Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/api/offers/mine` | 🔒 Seeker | Get seeker's submitted offers (paged, newest first) |
-| `GET` | `/api/offers/incoming` | 🔒 Owner | Get incoming offers across owner properties (paged) |
-| `GET` | `/api/offers/{publicId}` | 🔒 Party Only | Get offer details, allowed actions & full audit trail |
-| `POST` | `/api/offers` | 🔒 Seeker | Submit initial round-1 offer on an Available property |
-| `PUT` | `/api/offers/{publicId}/counter` | 🔒 Owner | Submit counter-offer (Round 2 — final round) |
-| `PUT` | `/api/offers/{publicId}/accept` | 🔒 Owner/Seeker | Accept offer (atomically marks property Sold, rejects rivals) |
-| `PUT` | `/api/offers/{publicId}/reject` | 🔒 Owner/Seeker | Reject offer or withdraw |
-
----
+| `GET` | `/api/Offers/mine` | Seeker | Submitted offers (paged) |
+| `GET` | `/api/Offers/incoming` | Owner | Incoming offers across listings |
+| `GET` | `/api/Offers/{publicId}` | Party only | Details, allowed actions, history |
+| `POST` | `/api/Offers` | Seeker | Submit round-1 offer |
+| `PUT` | `/api/Offers/{publicId}/counter` | Owner | Round-2 counter-offer |
+| `PUT` | `/api/Offers/{publicId}/accept` | Party | Accept (marks property `Sold`) |
+| `PUT` | `/api/Offers/{publicId}/reject` | Party | Reject |
+| `PUT` | `/api/Offers/{publicId}/withdraw` | Seeker | Withdraw an offer |
 
 ### Dashboards
 
-| Method | Endpoint | Auth | Description |
+| Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/api/dashboard/owner` | 🔒 Owner | Aggregated stats: total/available properties & offers |
-| `GET` | `/api/dashboard/seeker` | 🔒 Seeker | Aggregated stats: total offers, pending, countered, accepted, rejected |
+| `GET` | `/api/Dashboard/owner` | Owner | Listing & offer statistics |
+| `GET` | `/api/Dashboard/seeker` | Seeker | Offer outcome statistics |
 
-> 🛡️ All `{publicId}` route parameters are **GUIDs**, never internal integer IDs.
+### Admin
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/Admin/dashboard` | Admin | Platform-wide statistics |
+| `GET` | `/api/Admin/users` | Admin | User directory (role filter, search, paging) |
+| `PUT` | `/api/Admin/users/{publicId}/toggle-status` | Admin | Activate / deactivate a user |
+| `GET` | `/api/Admin/properties` | Admin | All listings incl. hidden (search, paging) |
+| `PUT` | `/api/Admin/properties/{publicId}/toggle-visibility` | Admin | Hide / unhide a listing |
+| `GET` | `/api/Admin/offers` | Admin | Offer audit trail (status filter, paging) |
 
 ---
 
 ## 🔄 Negotiation Engine
 
-The negotiation engine enforces a **strict 2-round counter-offer limit** at the domain level. No service or controller can bypass it.
+The **two-round limit is a domain invariant** — no controller or service can bypass it.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pending : Seeker submits initial offer (Round 1)
-
-    state Pending {
-        direction LR
-        [*] --> Round1Actions
-        note right of Round1Actions
-            Owner: accept, counter, reject
-            Seeker: reject (withdraw only)
-        end note
-    }
-
-    Pending --> Countered : Owner counters (Round 2 — final round)
+    [*] --> Pending : Seeker submits Round 1
+    Pending --> Countered : Owner counters (Round 2 — final)
     Pending --> Accepted : Owner accepts
-    Pending --> Rejected : Owner rejects OR Seeker withdraws
-
-    state Countered {
-        direction LR
-        [*] --> Round2Actions
-        note right of Round2Actions
-            Seeker: accept, reject
-            Owner: NO actions allowed
-        end note
-    }
-
+    Pending --> Rejected : Owner rejects / Seeker withdraws
     Countered --> Accepted : Seeker accepts counter
     Countered --> Rejected : Seeker rejects counter
-
-    Accepted --> [*] : Property marked Sold atomically ✅
-    Rejected --> [*] : Negotiation ends ❌
-
-    note right of Countered
-        RoundNumber = 2
-        Further counters are BLOCKED
-        at the domain entity level
-        (NegotiationLimitExceededException)
-    end note
+    Accepted --> [*] : Property marked Sold atomically
+    Rejected --> [*]
 ```
 
-### How it Works
-
-1. **Round 1 — Initial Offer:** Seeker submits an offer on an Available property → `Offer` created with `Status = Pending`, `RoundNumber = 1`. Owner may accept, counter, or reject. Seeker may withdraw (reject).
-2. **Round 2 — Counter-Offer (Final):** Owner counters once → `Status = Countered`, `RoundNumber = 2`. Owner has no further actions.
-3. **Resolution:** Seeker must `Accept` or `Reject` the counter. No further counters are permitted.
-4. **Atomic Acceptance:** When an offer is accepted:
-   - Target offer `Status` becomes `Accepted`.
-   - Property `Status` atomically transitions to `Sold`.
-   - All competing pending/countered offers on the same property are bulk-rejected.
-   - An immutable audit row is logged into `NegotiationHistory`.
-5. **Audit Trail:** Every state transition (`Submitted`, `Countered`, `Accepted`, `Rejected`) writes an immutable `NegotiationHistory` record with the actor, price at that moment, round number, and timestamp.
-
-```csharp
-// Domain invariant enforced inside Offer entity
-public void Counter(decimal counterPrice)
-{
-    if (RoundNumber >= 2)
-        throw new NegotiationLimitExceededException("Maximum negotiation rounds reached.");
-
-    CounterPrice = counterPrice;
-    RoundNumber++;
-    Status = OfferStatus.Countered;
-}
-```
+- **Round 1** — the owner may accept, counter once, or reject.
+- **Round 2** — the counter is final; only the seeker can accept or reject.
+- **Atomic acceptance** — the target offer becomes `Accepted`, the property becomes `Sold`, competing offers are bulk-rejected, and the action is logged.
+- **Audit trail** — `NegotiationHistory` is append-only and records actor, price, round, and timestamp.
 
 ---
 
-## 🔐 Security Architecture
+## 🔐 Security & Reliability
 
-### Hybrid ID Pattern
-
-The core security design that prevents **IDOR (Insecure Direct Object Reference)** attacks:
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                      BaseEntity                          │
-│                                                         │
-│  long Id         → Internal only. Clustered PK.         │
-│                    Used for FK joins, EF navigation,    │
-│                    SQL Server index performance.         │
-│                    NEVER exposed in API responses.       │
-│                                                         │
-│  Guid PublicId   → External only. Unique index.         │
-│                    All API routes use this: /api/.../{  │
-│                    publicId}. Prevents sequential ID     │
-│                    enumeration attacks.                  │
-└─────────────────────────────────────────────────────────┘
-```
-
-**Without Hybrid ID (vulnerable):**
-```
-GET /api/offers/1   → attacker increments to 2, 3, 4...
-GET /api/offers/2   → sees another user's private offer data ❌
-```
-
-**With Hybrid ID (safe):**
-```
-GET /api/offers/3fa85f64-5717-4562-b3fc-2c963f66afa6  ✅
-GET /api/offers/00000000-0000-0000-0000-000000000001  → 404 (not guessable) ✅
-```
-
----
-
-### JWT Token Claims
-
-```json
-{
-  "sub": "42",                                        // long Id — internal resolution only
-  "public_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6", // Guid — API surface
-  "user_type": "2",                                   // Owner / Seeker / Admin
-  "iss": "MakanakApi",
-  "aud": "MakanakClients",
-  "exp": 1700000000
-}
-```
-
----
-
-### Authorization Layers
-
-| Layer | Mechanism |
+| Concern | Implementation |
 |---|---|
-| **Authentication** | JWT Bearer middleware validates signature + expiry on every request |
-| **Authorization** | `[Authorize]` attribute on all mutating endpoints |
-| **Business rules** | Service layer verifies ownership (e.g., only the property Owner can counter) |
-| **IDOR prevention** | All external IDs are GUIDs with no sequential relationship |
-| **Concurrency** | `RowVersion` on `Property` + `Offer` — concurrent updates throw `DbUpdateConcurrencyException` |
+| **IDOR prevention** | Every route uses GUID `PublicId`; sequential internals never leave the API |
+| **Authentication** | HMAC-SHA256 JWT validated on every request |
+| **Authorization** | Role policies (`Admin`, `Owner`, `Seeker`) + ownership checks in services |
+| **Password storage** | ASP.NET Core Identity password hashing |
+| **Concurrency** | `RowVersion` optimistic concurrency on `Property` and `Offer` (409 on conflict) |
+| **Error contract** | RFC 7807 `ProblemDetails` everywhere, including validation failures |
+| **Upload safety** | Extension + MIME + magic-byte checks, 5 MB limit, server-generated file names |
+| **Soft delete** | Global query filters keep deleted listings out of reads |
+| **Config hygiene** | Secrets via user-secrets/env vars; production config and `.env` files gitignored |
 
 ---
 
-## 🏗️ Key Design Decisions
+## 🧪 Testing & Verification
 
-| Decision | Choice | Rationale |
-|---|---|---|
-| **Primary Key type** | `long` (internal) + `Guid` (external) | Performance of clustered integer PK + security of unguessable public ID |
-| **ORM Strategy** | EF Core with `IEntityTypeConfiguration<T>` | Keeps entity classes clean; configurations are co-located with schema concerns |
-| **Delete Behavior** | `DeleteBehavior.Restrict` on `NegotiationHistory` | History records are immutable. No cascade deletes on audit log. |
-| **Concurrency Model** | Optimistic (RowVersion) | No pessimistic locks; suitable for low-collision real estate listings |
-| **Service Layer location** | Infrastructure (not Application) | Services need EF Core, Identity — they live in Infrastructure, behind Application interfaces |
-| **DbContext access** | Only via `IUnitOfWork` + Repositories | Application layer is DB-agnostic; no `DbContext` leak into use-case code |
-| **Error format** | RFC 7807 `ProblemDetails` | Machine-readable, standard — works with any HTTP client or API gateway |
-| **Token algorithm** | HMAC-SHA256 | Symmetric — suitable for single-service backend; fast and standard |
-| **Negotiation rounds** | Max 2, enforced in domain | Business rule lives in entity, not in service or controller — cannot be bypassed |
-| **Property images** | Separate `PropertyImage` entity with `IsPrimary` | Supports multiple images per listing; filtered includes for primary-only queries |
+### Backend — 57 xUnit tests (unit + integration)
 
----
-
-## 🤝 Contributing
-
-### Branch Strategy
-
-```
-main                     ← Production-ready code only
-├── mustafa/backend      ← Primary backend development branch
-├── feature/<name>       ← Feature branches (branch from main)
-└── fix/<name>           ← Hotfix branches
-```
-
-### Workflow
-
-1. **Fork** the repository or create a feature branch from `main`
-2. Make your changes — ensure `dotnet build` passes with **0 errors**
-3. Run the API and validate your endpoints in Swagger
-4. Submit a **Pull Request** to `main` with a clear description of changes
-
-### Commit Convention
-
-```
-feat:  new feature
-fix:   bug fix
-docs:  documentation only
-refactor: code restructure without behavior change
-test:  tests added/modified
-chore: build/tooling changes
-```
-
-**Example:**
 ```bash
-git commit -m "feat: add property search filter by city"
-git commit -m "fix: enforce negotiation round limit at domain level"
+dotnet test Backend/Makanak.sln
 ```
+
+Expected: `Passed! - Failed: 0, Passed: 57, Skipped: 0, Total: 57`.
+
+### Frontend — 23 Vitest tests
+
+```bash
+cd Frontend
+npm test
+```
+
+Expected: `Test Files 4 passed (4)`, `Tests 23 passed (23)`.
+
+### Production build check
+
+```bash
+cd Frontend
+npm run build        # tsc -b && vite build
+```
+
+---
+
+## 🌿 Branching & Contributing
+
+```
+main                  ← production-ready
+├── mustafa/backend   ← backend development
+├── mustafa/frontend  ← frontend development
+├── feature/<name>    ← feature branches
+└── fix/<name>        ← hotfixes
+```
+
+### Commit convention
+
+```
+feat:      new feature
+fix:       bug fix
+docs:      documentation only
+refactor:  restructure without behavior change
+test:      tests added/modified
+chore:     tooling/build changes
+```
+
+Before opening a pull request:
+
+1. `dotnet build Backend/Makanak.sln` → 0 errors
+2. `dotnet test Backend/Makanak.sln` → all green
+3. `cd Frontend && npm run build && npm test` → all green
+4. Confirm `git status` is clean and no secrets/artifacts are staged
 
 ---
 
@@ -681,9 +439,7 @@ git commit -m "fix: enforce negotiation round limit at domain level"
 
 *Digital Egypt Pioneers Initiative — Software Engineering Track*
 
-Built with ❤️ using **.NET 10**, **Clean Architecture**, and a **production-grade security mindset**.
-
----
+Built with ❤️ using **.NET 10**, **Clean Architecture**, **React**, and a production-grade security mindset.
 
 ⭐ **Star this repo** if you found it helpful!
 
