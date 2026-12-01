@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AuthResponseDto, UserProfileDto } from '@/shared/api/types';
+import { apiBaseUrl } from '@/shared/api/env';
 
 interface AuthState {
   token: string | null;
@@ -69,7 +70,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: () => {
     const token = get().token;
     if (token && typeof fetch === 'function') {
-      const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+      const baseUrl = apiBaseUrl;
       try {
         void fetch(`${baseUrl}/api/Auth/logout`, {
           method: 'POST',
