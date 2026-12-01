@@ -158,7 +158,8 @@ if (enableSwagger)
 // Seed reference data when explicitly enabled. DevDataSeeder is idempotent, so it
 // only creates roles, the default admin, and sample data when the database is empty.
 // Testing is excluded so integration tests fully control their own data.
-var seedDatabase = app.Configuration.GetValue<bool>("SeedDatabaseOnStartup")
+var seedDatabase = !EF.IsDesignTime
+    && app.Configuration.GetValue<bool>("SeedDatabaseOnStartup")
     && !app.Environment.IsEnvironment("Testing");
 
 if (seedDatabase)
@@ -175,6 +176,9 @@ if (seedDatabase)
 // WebRootPath is null and the static-file middleware would otherwise use a NullFileProvider.
 var webRootPath = app.Environment.WebRootPath
     ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+
+// PhysicalFileProvider requires the root directory to exist before construction.
+Directory.CreateDirectory(webRootPath);
 
 if (string.IsNullOrWhiteSpace(app.Environment.WebRootPath))
 {
