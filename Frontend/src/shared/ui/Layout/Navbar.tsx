@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Globe, LogOut, Home, Building2, Menu, X } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/store/authStore';
@@ -11,7 +11,13 @@ export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuthStore();
   const { toggleLanguage, currentLanguage } = useRtl();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
+
+  // Inside the admin area the Sidebar already shows the brand on large screens,
+  // so we hide it from the Navbar there. Below `lg` the Sidebar is usually
+  // collapsed (tablet / phone), so the Navbar brand stays visible.
+  const isAdminArea = pathname === '/admin' || pathname.startsWith('/admin/');
 
   React.useEffect(() => {
     if (!isMobileMenuOpen) return;
@@ -21,6 +27,11 @@ export const Navbar: React.FC = () => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isMobileMenuOpen]);
+
+  // Close the mobile drawer whenever the route changes
+  React.useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
 
   const handleLogout = () => {
     logout();
@@ -38,16 +49,25 @@ export const Navbar: React.FC = () => {
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-brand-primary flex items-center justify-center text-white shadow-soft">
+          {/*
+            Brand Logo.
+            In the admin area on lg+ screens we use `invisible` (not `hidden`) so the
+            element keeps its width. That keeps the nav links and actions in the same
+            place thanks to `justify-between`. `invisible` also removes it from the
+            tab order and from screen readers.
+          */}
+          <Link
+            to="/"
+            className={`flex items-center gap-2.5 ${isAdminArea ? 'lg:invisible' : ''}`}
+          >
+            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-soft">
               <Building2 className="w-6 h-6" />
             </div>
             <div className="flex flex-col">
               <span className="font-extrabold text-xl tracking-tight text-slate-900 leading-none">
                 Makanak
               </span>
-              <span className="text-[10px] font-semibold text-brand-primary uppercase tracking-widest">
+              <span className="text-[10px] font-semibold text-primary uppercase tracking-widest">
                 مكانك
               </span>
             </div>
@@ -57,7 +77,7 @@ export const Navbar: React.FC = () => {
           <nav className="hidden md:flex items-center gap-8">
             <Link
               to="/properties"
-              className="text-sm font-medium text-slate-600 hover:text-brand-primary transition-colors"
+              className="text-sm font-medium text-slate-600 hover:text-primary transition-colors"
             >
               {t('nav.properties', 'Properties')}
             </Link>
