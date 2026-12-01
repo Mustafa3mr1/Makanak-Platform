@@ -437,3 +437,7 @@ Frontend/dist/
 # Generic publish output (also covered by the VS template above)
 publish/
 **/publish/
+# Publish archive
+publish.zip
+# Environment-specific production configuration (contains secrets)
+**/appsettings.Production.json
