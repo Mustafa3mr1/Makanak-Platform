@@ -23,9 +23,6 @@ export class ApiError extends Error {
 
 export const apiClient = axios.create({
   baseURL: apiBaseUrl,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 // Request Interceptor: Inject JWT Bearer Token.
