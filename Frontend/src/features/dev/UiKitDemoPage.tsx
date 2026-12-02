@@ -124,7 +124,7 @@ export const UiKitDemoPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100 text-sm">
             <div>
               <span className="text-slate-400 block text-xs">EGP Currency:</span>
-              <strong className="text-brand-primary text-lg">{formatEgp(3500000)}</strong>
+              <strong className="text-primary text-lg">{formatEgp(3500000)}</strong>
             </div>
             <div>
               <span className="text-slate-400 block text-xs">Area Format:</span>

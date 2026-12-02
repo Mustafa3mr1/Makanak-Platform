@@ -31,7 +31,7 @@ export const Tabs: React.FC<TabsProps> = ({
               onClick={() => onChange(tab.id)}
               className={`flex items-center gap-2 py-3 px-1 border-b-2 font-medium text-sm transition-colors relative ${
                 isActive
-                  ? 'border-brand-primary text-brand-primary font-semibold'
+                  ? 'border-primary text-primary font-semibold'
                   : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
               }`}
               aria-current={isActive ? 'page' : undefined}
@@ -42,7 +42,7 @@ export const Tabs: React.FC<TabsProps> = ({
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full ${
                     isActive
-                      ? 'bg-blue-50 text-brand-primary'
+                      ? 'bg-blue-50 text-primary'
                       : 'bg-slate-100 text-slate-600'
                   }`}
                 >

@@ -70,7 +70,7 @@ export const router = createBrowserRouter([
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
         <h1 className="text-6xl font-black text-slate-300 mb-2">404</h1>
         <p className="text-lg font-bold text-slate-800 mb-4">Page Not Found</p>
-        <a href="/" className="text-sm font-semibold text-brand-primary hover:underline">
+        <a href="/" className="text-sm font-semibold text-primary hover:underline">
           Return to Home
         </a>
       </div>

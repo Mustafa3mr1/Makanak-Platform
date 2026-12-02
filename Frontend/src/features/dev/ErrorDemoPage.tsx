@@ -104,7 +104,7 @@ export const ErrorDemoPage: React.FC = () => {
             onClick={() => setSelectedKey(key)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               selectedKey === key
-                ? 'bg-brand-primary text-white shadow-soft'
+                ? 'bg-primary text-white shadow-soft'
                 : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
