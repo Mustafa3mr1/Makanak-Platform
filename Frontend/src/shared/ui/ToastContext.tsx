@@ -89,7 +89,7 @@ const colorMap = {
   success: 'border-s-4 border-s-brand-success text-brand-success bg-white',
   error: 'border-s-4 border-s-brand-error text-brand-error bg-white',
   warning: 'border-s-4 border-s-brand-warning text-brand-warning bg-white',
-  info: 'border-s-4 border-s-brand-primary text-brand-primary bg-white',
+  info: 'border-s-4 border-s-primary text-primary bg-white',
 };
 
 const ToastContainer: React.FC<{ toasts: ToastItem[]; onDismiss: (id: string) => void }> = ({
