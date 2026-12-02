@@ -28,11 +28,16 @@ export const apiClient = axios.create({
   },
 });
 
-// Request Interceptor: Inject JWT Bearer Token
+// Request Interceptor: Inject JWT Bearer Token.
+// Auth endpoints are excluded so a stale token from a previous session can never
+// be attached to a login/register call while switching accounts.
+const AUTH_ENDPOINT_PATTERN = /^\/api\/auth\//i;
+
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = useAuthStore.getState().token;
-    if (token && config.headers) {
+    const isAuthEndpoint = AUTH_ENDPOINT_PATTERN.test(config.url ?? '');
+    if (token && !isAuthEndpoint && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;

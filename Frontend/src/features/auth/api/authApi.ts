@@ -4,6 +4,7 @@ import type {
   LoginRequestDto,
   RegisterRequestDto,
   AuthResponseDto,
+  UserType,
 } from '@/shared/api/types';
 
 export interface AuthApi {
@@ -28,17 +29,33 @@ export const httpAuthApi: AuthApi = {
   },
 };
 
+// Deterministic mock used only when `apiFlags.useMockAuth` is enabled explicitly.
+// It derives the role from the submitted email so it can never return a profile
+// that contradicts the account being signed into.
+const mockRoleFor = (email: string | null | undefined): UserType => {
+  const value = (email ?? '').toLowerCase();
+  if (value.includes('admin')) return 'Admin';
+  if (value.includes('owner')) return 'Owner';
+  return 'Seeker';
+};
+
+const mockFullNameFor = (role: UserType): string => {
+  if (role === 'Admin') return 'Makanak Admin';
+  if (role === 'Owner') return 'Dr. Tariq El-Masry';
+  return 'Ahmed Hassan';
+};
+
 export const mockAuthApi: AuthApi = {
   async login(dto) {
-    const isOwner = dto.email?.toLowerCase().includes('owner');
+    const role = mockRoleFor(dto.email);
     return {
       token: `mock-jwt-token-${Date.now()}`,
       expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), // 60 min
       user: {
-        publicId: isOwner ? 'c1a4e219-90b5-4e78-98f2-bb4433aa1101' : 'user-seeker-1111-2222-333333333333',
-        fullName: isOwner ? 'Dr. Tariq El-Masry' : 'Ahmed Hassan',
+        publicId: `mock-${role.toLowerCase()}-${Date.now()}`,
+        fullName: mockFullNameFor(role),
         email: dto.email || 'seeker@makanak.com',
-        userType: isOwner ? 'Owner' : 'Seeker',
+        userType: role,
         phoneNumber: '+20 100 123 4567',
       },
     };
@@ -64,24 +81,14 @@ export const mockAuthApi: AuthApi = {
 export const authApi: AuthApi = {
   async login(dto) {
     if (apiFlags.useMockAuth) return mockAuthApi.login(dto);
-    try {
-      return await httpAuthApi.login(dto);
-    } catch (err: unknown) {
-      const error = err as { status?: number };
-      if (error?.status === 0 || error?.status === 404) return mockAuthApi.login(dto);
-      throw err;
-    }
+    // No silent mock fallback: a failed/unauthorized login must surface as an
+    // error instead of fabricating a session with a different account's profile.
+    return httpAuthApi.login(dto);
   },
 
   async register(dto) {
     if (apiFlags.useMockAuth) return mockAuthApi.register(dto);
-    try {
-      return await httpAuthApi.register(dto);
-    } catch (err: unknown) {
-      const error = err as { status?: number };
-      if (error?.status === 0 || error?.status === 404) return mockAuthApi.register(dto);
-      throw err;
-    }
+    return httpAuthApi.register(dto);
   },
 
   async logout() {

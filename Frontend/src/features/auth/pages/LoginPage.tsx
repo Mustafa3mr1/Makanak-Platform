@@ -49,10 +49,12 @@ export const LoginPage: React.FC = () => {
       setIsLoading(true);
       setApiError(null);
       const res = await authApi.login({
-        email: data.email,
+        email: data.email.trim(),
         password: data.password,
       });
 
+      // Replaces the whole session (token, role and profile) — never merges
+      // with a previously signed-in account.
       setAuth(res);
       showSuccess(t('common.success'), 'Welcome back to Makanak!');
 
