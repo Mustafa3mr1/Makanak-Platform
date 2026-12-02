@@ -56,16 +56,25 @@ export const httpPropertiesApi: PropertiesApi = {
     return response.data;
   },
 
-  async uploadImages(publicId, files) {
-    const formData = new FormData();
-    files.forEach((file) => formData.append('files', file));
-    const response = await apiClient.post<PropertyImageItemDto[]>(
-      `/api/Properties/${publicId}/images`,
-      formData,
-      { headers: { 'Content-Type': 'multipart/form-data' } }
-    );
-    return response.data;
-  },
+async uploadImages(publicId, files) {
+  const formData = new FormData();
+
+  files.forEach((file) => {
+    formData.append('files', file);
+  });
+
+  console.log('Uploading images:', files.length);
+  console.log('Property ID:', publicId);
+
+  const response = await apiClient.post<PropertyImageItemDto[]>(
+    `/api/Properties/${publicId}/images`,
+    formData
+  );
+
+  console.log('Upload response:', response.data);
+
+  return response.data;
+},
 
   async setPrimaryImage(publicId, imageId) {
     const response = await apiClient.put<PropertyImageItemDto>(

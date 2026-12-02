@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+
+import React, { useState, useMemo, useEffect } from 'react';
 import type { PropertyImageItemDto } from '@/shared/api/types';
+import { getImageUrl } from '@/shared/api/env';
 
 export interface PropertyGalleryProps {
   primaryImageUrl?: string | null;
@@ -16,42 +18,64 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({
   title = 'Property',
   className = '',
 }) => {
-  // Collect all valid image URLs
-  const allImages = React.useMemo(() => {
+  // Convert all image paths to full backend URLs
+  const allImages = useMemo(() => {
     const list: string[] = [];
-    if (primaryImageUrl) list.push(primaryImageUrl);
+
+    if (primaryImageUrl) {
+      list.push(getImageUrl(primaryImageUrl));
+    }
+
     if (images && images.length > 0) {
       images.forEach((img) => {
-        if (img.url && !list.includes(img.url)) {
-          list.push(img.url);
+        if (img.url) {
+          const fullUrl = getImageUrl(img.url);
+
+          if (fullUrl && !list.includes(fullUrl)) {
+            list.push(fullUrl);
+          }
         }
       });
     }
+
     return list.length > 0 ? list : [FALLBACK_IMAGE];
   }, [primaryImageUrl, images]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeLoaded, setActiveLoaded] = useState(false);
 
+  // Reset selected image when property images change
+  useEffect(() => {
+    setActiveIndex(0);
+    setActiveLoaded(false);
+  }, [allImages]);
+
   const activeSrc = allImages[activeIndex] || FALLBACK_IMAGE;
 
   return (
     <div className={`space-y-3 ${className}`}>
-      {/* Main Large Image */}
+
+      {/* Main Image */}
       <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden rounded-2xl bg-slate-100 border border-line">
-        {!activeLoaded && <div className="absolute inset-0 bg-slate-200 animate-pulse" />}
+
+        {!activeLoaded && (
+          <div className="absolute inset-0 bg-slate-200 animate-pulse" />
+        )}
+
         <img
+          key={activeSrc}
           src={activeSrc}
           alt={`${title} - view ${activeIndex + 1}`}
           loading="eager"
           onLoad={() => setActiveLoaded(true)}
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE;
+          onError={() => {
+            setActiveLoaded(false);
           }}
           className={`w-full h-full object-cover transition-opacity duration-300 ${
             activeLoaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
+
         {allImages.length > 1 && (
           <div className="absolute bottom-3 end-3 px-2.5 py-1 rounded-full bg-slate-900/70 text-white text-xs font-medium backdrop-blur-xs">
             {activeIndex + 1} / {allImages.length}
@@ -59,14 +83,16 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({
         )}
       </div>
 
-      {/* Thumbnail Selector */}
+      {/* Thumbnails */}
       {allImages.length > 1 && (
         <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-none">
+
           {allImages.map((imgUrl, idx) => {
             const isSelected = idx === activeIndex;
+
             return (
               <button
-                key={idx}
+                key={imgUrl}
                 type="button"
                 onClick={() => {
                   setActiveIndex(idx);
@@ -82,14 +108,12 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({
                   src={imgUrl}
                   alt={`Thumbnail ${idx + 1}`}
                   loading="lazy"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE;
-                  }}
                   className="w-full h-full object-cover"
                 />
               </button>
             );
           })}
+
         </div>
       )}
     </div>
