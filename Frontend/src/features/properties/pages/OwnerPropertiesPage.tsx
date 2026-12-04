@@ -101,15 +101,15 @@ export const OwnerPropertiesPage: React.FC = () => {
                   {/* Thumbnail & Badges */}
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
                     <img
-  src={getImageUrl(prop.primaryImageUrl) || FALLBACK_IMAGE}
-  alt={prop.title || 'Property'}
-  loading="lazy"
-  onError={(e) => {
-    e.currentTarget.onerror = null;
-    e.currentTarget.src = FALLBACK_IMAGE;
-  }}
-  className="w-full h-full object-cover"
-/>
+                      src={getImageUrl(prop.primaryImageUrl) || FALLBACK_IMAGE}
+                      alt={prop.title || 'Property'}
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = FALLBACK_IMAGE;
+                      }}
+                      className="w-full h-full object-cover"
+                    />
                     <div className="absolute top-3 inset-x-3 flex items-center justify-between">
                       <Badge variant={listingBadge.variant} size="sm">
                         {listingBadge.label}

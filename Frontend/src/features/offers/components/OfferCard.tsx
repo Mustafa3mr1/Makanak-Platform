@@ -37,14 +37,14 @@ export const OfferCard: React.FC<OfferCardProps> = ({
       <div className="flex gap-4 items-center min-w-0 flex-1">
         <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden shrink-0 bg-slate-100 border border-line">
           <img
-  src={getImageUrl(offer.property?.primaryImageUrl) || FALLBACK_IMAGE}
-  alt={offer.property?.title || 'Property'}
-  loading="lazy"
-  onError={(e) => {
-    (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE;
-  }}
-  className="w-full h-full object-cover"
-/>
+            src={getImageUrl(offer.property?.primaryImageUrl) || FALLBACK_IMAGE}
+            alt={offer.property?.title || 'Property'}
+            loading="lazy"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE;
+            }}
+            className="w-full h-full object-cover"
+          />
         </div>
 
         <div className="min-w-0 space-y-1">

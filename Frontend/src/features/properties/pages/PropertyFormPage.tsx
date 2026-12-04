@@ -126,20 +126,11 @@ export const PropertyFormPage: React.FC = () => {
 
   // Submit property
   const onSubmit = async (data: PropertyFormData, event?: React.BaseSyntheticEvent) => {
-  event?.preventDefault();
+    event?.preventDefault();
 
-  if (currentStep !== 3) {
-    console.log('Submit blocked: not on step 3');
-    return;
-  }
-
-  console.log('ON SUBMIT STARTED');
-  console.trace('SUBMIT CALL STACK');
-console.log('CURRENT STEP:', currentStep);
-  console.trace('WHO CALLED SUBMIT?');
-  console.log('SUBMIT DATA:', data);
-    console.log('ON SUBMIT STARTED');
-    console.log('SUBMIT DATA:', data);
+    if (currentStep !== 3) {
+      return;
+    }
 
     try {
       let saved;
@@ -287,7 +278,6 @@ console.log('CURRENT STEP:', currentStep);
     e.preventDefault();
 
     if (currentStep !== 3) {
-      console.log('Submit blocked. Current step:', currentStep);
       return;
     }
 

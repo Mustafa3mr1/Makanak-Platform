@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bed, Bath, Maximize2, Building2, Tag, Calendar } from 'lucide-react';
 import type { PropertyDetailsDto } from '@/shared/api/types';
-import {  formatDate } from '@/shared/lib/formatters';
+import { formatDate } from '@/shared/lib/formatters';
 import { getPropertyTypeLabel, getListingTypeBadge } from '../utils';
 
 export interface PropertySpecsProps {
