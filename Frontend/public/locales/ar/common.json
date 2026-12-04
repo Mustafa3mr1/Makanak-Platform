@@ -162,6 +162,28 @@
     "primaryBadge": "رئيسية",
     "previewSummary": "ملخص معاينة العقار"
   },
+  "cities": {
+  "6th of October": "6 أكتوبر",
+  "Alexandria": "الإسكندرية",
+  "Cairo": "القاهرة",
+  "Downtown": "وسط البلد",
+  "El Gouna": "الجونة",
+  "Giza": "الجيزة",
+  "Maadi": "المعادي",
+  "Nasr City": "مدينة نصر",
+  "New Cairo": "القاهرة الجديدة",
+  "North Coast": "الساحل الشمالي",
+  "Sheikh Zayed": "الشيخ زايد",
+  "Smart Village": "القرية الذكية"
+  },
+  "features": {
+    "Parking": "جراج",
+    "Security": "أمن وحراسة",
+    "Balcony": "بلكونة",
+    "Elevator": "أسانسير",
+    "AirConditioning": "تكييف",
+    "Gym": "جيم"
+  },
   "negotiation": {
     "roundOf": "الجولة {{current}} من {{max}}",
     "initialOffer": "العرض المبدئي",
