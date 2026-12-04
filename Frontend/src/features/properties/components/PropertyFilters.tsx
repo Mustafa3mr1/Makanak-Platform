@@ -13,7 +13,7 @@ export interface PropertyFiltersProps {
   className?: string;
 }
 
-const CITIES = ['All', 'Cairo', 'Giza', 'New Cairo', 'Sheikh Zayed', 'Alexandria'];
+const CITIES = ['All', '6th of October', 'Alexandria', 'Cairo', 'Downtown', 'El Gouna', 'Giza', 'Maadi', 'Nasr City', 'New Cairo', 'North Coast', 'Sheikh Zayed', 'Smart Village'];
 const PROPERTY_TYPES: PropertyType[] = ['Apartment', 'Villa', 'Duplex', 'Townhouse', 'Office'];
 
 export const PropertyFilters: React.FC<PropertyFiltersProps> = ({
@@ -125,7 +125,7 @@ export const PropertyFilters: React.FC<PropertyFiltersProps> = ({
             value={filters.City || 'All'}
             onChange={handleCityChange}
             options={CITIES.map((c) => ({
-              label: c === 'All' ? t('property.allCities') : c,
+              label: c === 'All' ? t('property.allCities') : t('cities.' + c, c),
               value: c,
             }))}
           />

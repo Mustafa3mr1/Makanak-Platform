@@ -6,7 +6,7 @@ import { Bed, Bath, Maximize2, MapPin } from 'lucide-react';
 import type { PropertyListItemDto } from '@/shared/api/types';
 import { Badge } from '@/shared/ui/Badge';
 import { Card } from '@/shared/ui/Card';
-import { formatEgp, formatArea } from '@/shared/lib/formatters';
+import { formatEgp} from '@/shared/lib/formatters';
 import { getPropertyStatusBadge, getListingTypeBadge } from '../utils';
 import { getImageUrl } from '@/shared/api/env';
 
@@ -22,6 +22,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   className = '',
 }) => {
   const { t, i18n } = useTranslation();
+  const num = (n?: number) => (n ?? 0).toLocaleString(i18n.language.startsWith('ar') ? 'ar-EG' : 'en-US');
 
   const [imgSrc, setImgSrc] = useState(
     getImageUrl(property.primaryImageUrl) || FALLBACK_IMAGE
@@ -104,7 +105,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
             <div className="flex items-center gap-1.5 text-xs text-text-secondary mb-3">
               <MapPin className="w-3.5 h-3.5 shrink-0 text-text-muted" />
               <span className="line-clamp-1">
-                {property.city || property.title}
+                {property.city ? t('cities.' + property.city, property.city) : property.title}
               </span>
             </div>
           </div>
@@ -114,17 +115,17 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
 
             <div className="flex items-center gap-1" title={t('property.bedrooms')}>
               <Bed className="w-4 h-4 text-text-muted" />
-              <span>{property.bedrooms ?? 0}</span>
+              <span>{num(property.bedrooms)}</span>
             </div>
 
             <div className="flex items-center gap-1" title={t('property.bathrooms')}>
               <Bath className="w-4 h-4 text-text-muted" />
-              <span>{property.bathrooms ?? 0}</span>
+              <span>{num(property.bathrooms)}</span>
             </div>
 
             <div className="flex items-center gap-1" title={t('property.area')}>
               <Maximize2 className="w-4 h-4 text-text-muted" />
-              <span>{formatArea(property.areaSqm)}</span>
+              <span>{num(property.areaSqm)} {t('property.sqm')}</span>
             </div>
 
           </div>
