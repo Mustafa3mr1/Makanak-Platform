@@ -129,7 +129,7 @@ export const PropertyDetailsPage: React.FC = () => {
                     key={idx}
                     className="px-3.5 py-1.5 rounded-full bg-slate-100 text-xs font-semibold text-text-primary border border-line"
                   >
-                    {feat}
+                    {t('features.' + feat, feat)}
                   </span>
                 ))}
               </div>

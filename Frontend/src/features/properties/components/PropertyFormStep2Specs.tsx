@@ -5,18 +5,14 @@ import type { PropertyFormData } from './PropertyFormStep1Basic';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
 
-const CITIES = ['Cairo', 'Giza', 'New Cairo', 'Sheikh Zayed', 'Alexandria', 'North Coast'];
+const CITIES = ['6th of October', 'Alexandria', 'Cairo', 'Downtown', 'El Gouna', 'Giza', 'Maadi', 'Nasr City', 'New Cairo', 'North Coast', 'Sheikh Zayed', 'Smart Village'];
 const AVAILABLE_FEATURES = [
-  'Private Garden',
-  'Swimming Pool',
-  'Balcony',
-  'Elevator',
-  'Smart Home',
-  'Security 24/7',
-  'Covered Parking',
-  'Central AC',
-  'Maid Room',
-  'Pet Friendly',
+  'Parking',
+  'Security',
+  'Balcony', 
+  'Elevator', 
+  'AirConditioning', 
+  'Gym'
 ];
 
 export const PropertyFormStep2Specs: React.FC<{
@@ -140,7 +136,7 @@ export const PropertyFormStep2Specs: React.FC<{
                     : 'border-line bg-surface text-text-secondary hover:border-slate-300'
                 }`}
               >
-                {feat}
+                {t('features.' + feat, feat)}
               </button>
             );
           })}
