@@ -37,6 +37,8 @@ export const SubmitOfferModal: React.FC<SubmitOfferModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOwnerRole) return; // Owners cannot submit offers
+
     const numericPrice = parseFloat(price.replace(/,/g, ''));
     if (!numericPrice || isNaN(numericPrice) || numericPrice <= 0) {
       setError(t('common.errorOccurred'));
@@ -54,8 +56,14 @@ export const SubmitOfferModal: React.FC<SubmitOfferModalProps> = ({
       showSuccess(t('property.offerSuccess'));
     } catch (err: unknown) {
       const apiErr = err as { detail?: string };
-      setError(apiErr?.detail || t('common.errorOccurred'));
-      showError(apiErr?.detail || t('common.errorOccurred'));
+      const detail = apiErr?.detail ?? '';
+      // Hide raw technical/server exceptions from the user
+      const isTechnical =
+        /entity changes|inner exception|exception|stack|sql/i.test(detail);
+      const message =
+        detail && !isTechnical ? detail : t('common.errorOccurred');
+      setError(message);
+      showError(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -179,7 +187,12 @@ export const SubmitOfferModal: React.FC<SubmitOfferModalProps> = ({
             <Button type="button" variant="secondary" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={isSubmitting}
+              disabled={isOwnerRole}
+            >
               {t('property.submitOfferButton')}
             </Button>
           </div>
