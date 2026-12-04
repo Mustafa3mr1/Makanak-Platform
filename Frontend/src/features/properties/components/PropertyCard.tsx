@@ -6,7 +6,7 @@ import { Bed, Bath, Maximize2, MapPin } from 'lucide-react';
 import type { PropertyListItemDto } from '@/shared/api/types';
 import { Badge } from '@/shared/ui/Badge';
 import { Card } from '@/shared/ui/Card';
-import { formatEgp} from '@/shared/lib/formatters';
+import { formatEgp } from '@/shared/lib/formatters';
 import { getPropertyStatusBadge, getListingTypeBadge } from '../utils';
 import { getImageUrl } from '@/shared/api/env';
 
