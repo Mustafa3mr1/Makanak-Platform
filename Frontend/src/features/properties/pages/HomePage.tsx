@@ -10,7 +10,7 @@ import { PropertyCard } from '../components/PropertyCard';
 import { HomeWhyUs } from '../components/HomeWhyUs';
 import { useFeaturedProperties } from '../hooks/useProperties';
 
-const CITIES = ['All', 'Cairo', 'Giza', 'New Cairo', 'Sheikh Zayed', 'Alexandria'];
+const CITIES = ['All', '6th of October', 'Alexandria', 'Cairo', 'Downtown', 'El Gouna', 'Giza', 'Maadi', 'Nasr City', 'New Cairo', 'North Coast', 'Sheikh Zayed', 'Smart Village'];
 const TYPES: PropertyType[] = ['Apartment', 'Villa', 'Duplex', 'Townhouse', 'Office'];
 
 export const HomePage: React.FC = () => {

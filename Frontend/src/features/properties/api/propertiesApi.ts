@@ -26,6 +26,7 @@ export const httpPropertiesApi: PropertiesApi = {
   async list(params) {
     const response = await apiClient.get<PropertyListItemDtoPagedResult>('/api/Properties', {
       params,
+      paramsSerializer: { indexes: null},
     });
     return response.data;
   },
