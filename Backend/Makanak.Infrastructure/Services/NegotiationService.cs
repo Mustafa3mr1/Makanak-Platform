@@ -1,4 +1,4 @@
-﻿using Makanak.Application.Common.Interfaces;
+using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Offers;
 using Makanak.Domain.Entities;
@@ -51,6 +51,7 @@ public sealed class NegotiationService : INegotiationService
 
         var offer = Offer.Create(property.Id, seekerInternalId, request.InitialPrice);
         await _unitOfWork.Offers.AddAsync(offer, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         // Record submission in immutable negotiation audit trail
         _unitOfWork.NegotiationHistories.Add(NegotiationHistory.Record(
