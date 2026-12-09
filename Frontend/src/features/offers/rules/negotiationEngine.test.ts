@@ -8,7 +8,7 @@
  * #  | Property Status | Offer Status | User Role | Expected Actions
  * -----------------------------------------------------------------------------------------
  * 01 | Available       | Pending      | Owner     | ['counter', 'accept', 'reject']
- * 02 | Available       | Pending      | Seeker    | ['accept', 'reject']
+ * 02 | Available       | Pending      | Seeker    | ['reject'] (Withdraw only)
  * 03 | Available       | Pending      | Admin     | []
  * 04 | Available       | Countered    | Owner     | []
  * 05 | Available       | Countered    | Seeker    | ['accept', 'reject'] (NO counter allowed)
@@ -35,7 +35,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { getAllowedActions, computeLatestOfferPrice } from './negotiationEngine';
+import { getAllowedActions, computeLatestOfferPrice, validateOfferPrice } from './negotiationEngine';
 import type { OfferStatus, PropertyStatus, UserType } from '@/shared/api/types';
 
 describe('getAllowedActions - Comprehensive Negotiation Matrix', () => {
@@ -50,9 +50,16 @@ describe('getAllowedActions - Comprehensive Negotiation Matrix', () => {
       expect(actions).toEqual(['counter', 'accept', 'reject']);
     });
 
-    it('Case 02: Seeker on Pending offer can accept and reject', () => {
+    it('Case 02: Seeker on Pending offer can only withdraw (reject)', () => {
       const actions = getAllowedActions({ status: 'Pending', roundNumber: 1 }, 'Seeker', property);
+      expect(actions).toEqual(['reject']);
+      expect(actions).not.toContain('accept');
+    });
+
+    it('Prevents Owner from starting a 3rd round even if roundNumber >= 2 on Pending', () => {
+      const actions = getAllowedActions({ status: 'Pending', roundNumber: 2 }, 'Owner', property);
       expect(actions).toEqual(['accept', 'reject']);
+      expect(actions).not.toContain('counter');
     });
 
     it('Case 03: Admin on Pending offer has no actions', () => {
@@ -128,6 +135,25 @@ describe('getAllowedActions - Comprehensive Negotiation Matrix', () => {
 
     it('returns 0 if both are null or undefined', () => {
       expect(computeLatestOfferPrice(null, null)).toBe(0);
+    });
+  });
+
+  describe('validateOfferPrice', () => {
+    it('accepts positive numbers and comma-formatted strings', () => {
+      expect(validateOfferPrice('2800000')).toEqual({ valid: true, value: 2800000 });
+      expect(validateOfferPrice('2,800,000.50')).toEqual({ valid: true, value: 2800000.5 });
+    });
+
+    it('rejects empty or whitespace-only input as required', () => {
+      expect(validateOfferPrice('')).toEqual({ valid: false, reason: 'required' });
+      expect(validateOfferPrice('   ')).toEqual({ valid: false, reason: 'required' });
+    });
+
+    it('rejects zero, negative, and malformed numeric strings as invalid', () => {
+      expect(validateOfferPrice('0')).toEqual({ valid: false, reason: 'invalid' });
+      expect(validateOfferPrice('-5000')).toEqual({ valid: false, reason: 'invalid' });
+      expect(validateOfferPrice('100abc')).toEqual({ valid: false, reason: 'invalid' });
+      expect(validateOfferPrice('abc')).toEqual({ valid: false, reason: 'invalid' });
     });
   });
 });

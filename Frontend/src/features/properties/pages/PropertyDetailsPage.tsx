@@ -10,13 +10,20 @@ import { PropertySpecs } from '../components/PropertySpecs';
 import { PropertyMap } from '../components/PropertyMap';
 import { PropertyActionCard } from '../components/PropertyActionCard';
 import { SubmitOfferModal } from '@/features/offers/components/SubmitOfferModal';
+import { useActiveOfferForProperty } from '@/features/offers/hooks/useOffers';
+import { useAuthStore } from '@/features/auth/store/authStore';
 import { useProperty } from '../hooks/useProperties';
 import { getPropertyStatusBadge, getListingTypeBadge } from '../utils';
 
 export const PropertyDetailsPage: React.FC = () => {
   const { publicId } = useParams<{ publicId: string }>();
   const { t } = useTranslation();
+  const { isAuthenticated, user } = useAuthStore();
   const { data: property, isLoading, isError, refetch } = useProperty(publicId);
+  const { data: activeOffer } = useActiveOfferForProperty(
+    publicId,
+    isAuthenticated && user?.userType === 'Seeker'
+  );
 
   const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
 
@@ -153,6 +160,7 @@ export const PropertyDetailsPage: React.FC = () => {
         <div className="lg:col-span-1">
           <PropertyActionCard
             property={property}
+            activeOffer={activeOffer}
             onOpenOfferModal={() => setIsOfferModalOpen(true)}
           />
         </div>
@@ -163,6 +171,7 @@ export const PropertyDetailsPage: React.FC = () => {
         isOpen={isOfferModalOpen}
         onClose={() => setIsOfferModalOpen(false)}
         property={property}
+        activeOffer={activeOffer}
       />
     </div>
   );

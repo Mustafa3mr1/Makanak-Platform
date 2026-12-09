@@ -32,9 +32,10 @@ i18n
 
 // Synchronize document dir and lang attributes on change
 const applyDocumentDirection = (lng: string) => {
-  const dir = lng === 'ar' ? 'rtl' : 'ltr';
+  const isArabic = lng.toLowerCase().startsWith('ar');
+  const dir = isArabic ? 'rtl' : 'ltr';
   document.documentElement.dir = dir;
-  document.documentElement.lang = lng;
+  document.documentElement.lang = isArabic ? 'ar' : 'en';
 };
 
 applyDocumentDirection(i18n.language || 'en');

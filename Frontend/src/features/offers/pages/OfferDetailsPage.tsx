@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, ArrowLeft, AlertCircle, Building2 } from 'lucide-react';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { Badge } from '@/shared/ui/Badge';
 import { Card } from '@/shared/ui/Card';
 import { useToast } from '@/shared/ui/ToastContext';
 import { formatEgp } from '@/shared/lib/formatters';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { getPropertyStatusBadge } from '@/features/properties/utils';
 import { useOffer, useAcceptOffer, useRejectOffer, useWithdrawOffer } from '../hooks/useOffers';
 import { getAllowedActions, computeLatestOfferPrice } from '../rules/negotiationEngine';
 import { OfferStatusBadge } from '../components/OfferStatusBadge';
@@ -33,6 +35,7 @@ export const OfferDetailsPage: React.FC = () => {
 
   const [confirmAction, setConfirmAction] = useState<'accept' | 'reject' | null>(null);
   const [isCounterOpen, setIsCounterOpen] = useState(false);
+  const actionSubmittingRef = useRef(false);
 
   if (isLoading) {
     return (
@@ -58,14 +61,22 @@ export const OfferDetailsPage: React.FC = () => {
     );
   }
 
-  const allowedActions = getAllowedActions(offer, user?.userType || 'Seeker', offer.property);
+  const allowedActions = getAllowedActions(offer, user?.userType, offer.property);
   const latestPrice = computeLatestOfferPrice(offer.latestPrice, offer.myOfferPrice);
   const isPropertySold = offer.property?.status === 'Sold';
+  const propertyStatusBadge = getPropertyStatusBadge(
+    offer.property?.status,
+    offer.property?.listingType,
+    t
+  );
   const isSeekerPendingWithdraw = user?.userType === 'Seeker' && offer.status === 'Pending';
+  const isActionPending =
+    acceptMutation.isPending || rejectMutation.isPending || withdrawMutation.isPending;
 
   const handleConfirmAction = async () => {
-    if (!publicId || !confirmAction) return;
+    if (!publicId || !confirmAction || actionSubmittingRef.current || isActionPending) return;
     try {
+      actionSubmittingRef.current = true;
       if (confirmAction === 'accept') {
         await acceptMutation.mutateAsync(publicId);
         success(t('common.success'), t('negotiation.acceptSuccess'));
@@ -85,11 +96,13 @@ export const OfferDetailsPage: React.FC = () => {
       const apiErr = err as { isConcurrencyConflict?: boolean; status?: number; detail?: string };
       if (apiErr?.isConcurrencyConflict || apiErr?.status === 409) {
         showError(t('common.concurrencyError'));
-        setConfirmAction(null);
-        refetch();
       } else {
         showError(apiErr?.detail || t('common.errorOccurred'));
       }
+      setConfirmAction(null);
+      refetch();
+    } finally {
+      actionSubmittingRef.current = false;
     }
   };
 
@@ -113,11 +126,16 @@ export const OfferDetailsPage: React.FC = () => {
       <Card className="p-6 border border-line bg-surface space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-line">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <OfferStatusBadge status={offer.status} roundNumber={offer.roundNumber} />
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-text-secondary border border-line">
                 {t('negotiation.roundOf', { current: offer.roundNumber ?? 1, max: 2 })}
               </span>
+              {offer.property?.status && (
+                <Badge variant={propertyStatusBadge.variant} size="sm">
+                  {propertyStatusBadge.label}
+                </Badge>
+              )}
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-text-primary">
               {offer.property?.title}
@@ -157,7 +175,11 @@ export const OfferDetailsPage: React.FC = () => {
         {isPropertySold && (
           <div className="p-4 rounded-xl bg-slate-100 border border-line flex items-center gap-3 text-xs font-medium text-text-secondary">
             <AlertCircle className="w-5 h-5 text-text-muted shrink-0" />
-            <span>{t('negotiation.soldBanner')}</span>
+            <span>
+              {offer.property?.listingType === 'Rent'
+                ? t('negotiation.rentedBanner')
+                : t('negotiation.soldBanner')}
+            </span>
           </div>
         )}
 
@@ -189,7 +211,7 @@ export const OfferDetailsPage: React.FC = () => {
         onClose={() => setConfirmAction(null)}
         action={confirmAction}
         onConfirm={handleConfirmAction}
-        isSubmitting={acceptMutation.isPending || rejectMutation.isPending || withdrawMutation.isPending}
+        isSubmitting={isActionPending}
         latestPrice={latestPrice}
         isWithdraw={confirmAction === 'reject' && isSeekerPendingWithdraw}
       />
@@ -199,6 +221,8 @@ export const OfferDetailsPage: React.FC = () => {
         onClose={() => setIsCounterOpen(false)}
         offerPublicId={offer.publicId || publicId || ''}
         currentOfferPrice={latestPrice}
+        roundNumber={offer.roundNumber}
+        offerStatus={offer.status}
         onSuccess={() => refetch()}
       />
     </div>
