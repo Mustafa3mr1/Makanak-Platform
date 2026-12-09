@@ -15,9 +15,14 @@ export const formatArea = (areaSqm?: number | null, unit = 'm²'): string => {
   return `${areaSqm.toLocaleString()} ${unit}`;
 };
 
+// The API stores UTC, but values read back from SQL Server arrive without a "Z".
+// Without it the browser would treat them as local time.
+export const parseApiDate = (value: string): Date =>
+  new Date(/T[\d:.]+$/.test(value) ? `${value}Z` : value);
+
 export const formatDate = (dateString?: string | null, locale = 'en'): string => {
   if (!dateString) return '';
-  const date = new Date(dateString);
+  const date = parseApiDate(dateString);
   if (isNaN(date.getTime())) return '';
   const isArabic = locale.toLowerCase().startsWith('ar');
   return new Intl.DateTimeFormat(isArabic ? 'ar-EG' : 'en-GB', {
@@ -29,7 +34,7 @@ export const formatDate = (dateString?: string | null, locale = 'en'): string =>
 
 export const formatDateTime = (dateString?: string | null, locale = 'en'): string => {
   if (!dateString) return '';
-  const date = new Date(dateString);
+  const date = parseApiDate(dateString);
   if (isNaN(date.getTime())) return '';
   const isArabic = locale.toLowerCase().startsWith('ar');
   return new Intl.DateTimeFormat(isArabic ? 'ar-EG' : 'en-GB', {

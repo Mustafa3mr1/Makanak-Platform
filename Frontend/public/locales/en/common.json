@@ -119,6 +119,7 @@
     "locationMap": "Location & Map",
     "mapUnavailable": "Map coordinates are not provided for this listing.",
     "ownPropertyNotice": "You are the owner of this listing.",
+    "seekerOnlyNotice": "Only seeker accounts can submit offers.",
     "pendingNotice": "This property is currently pending and not accepting new offers.",
     "soldNotice": "This property has been sold and is no longer accepting offers.",
     "rentedNotice": "This property has been rented and is no longer accepting offers.",

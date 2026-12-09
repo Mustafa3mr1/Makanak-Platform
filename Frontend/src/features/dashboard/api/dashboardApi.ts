@@ -58,12 +58,6 @@ export const dashboardApi: DashboardApi = {
 
   async getSeekerDashboard() {
     if (apiFlags.useMockDashboard) return mockDashboardApi.getSeekerDashboard();
-    try {
-      return await httpDashboardApi.getSeekerDashboard();
-    } catch (err: unknown) {
-      const error = err as { status?: number };
-      if (error?.status === 0 || error?.status === 404) return mockDashboardApi.getSeekerDashboard();
-      throw err;
-    }
+    return httpDashboardApi.getSeekerDashboard();
   },
 };

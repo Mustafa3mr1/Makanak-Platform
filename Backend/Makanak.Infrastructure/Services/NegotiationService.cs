@@ -50,19 +50,25 @@ public sealed class NegotiationService : INegotiationService
         }
 
         var offer = Offer.Create(property.Id, seekerInternalId, request.InitialPrice);
-        await _unitOfWork.Offers.AddAsync(offer, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Record submission in immutable negotiation audit trail
-        _unitOfWork.NegotiationHistories.Add(NegotiationHistory.Record(
-            offer.Id,
-            seekerInternalId,
-            NegotiationActionType.Submitted,
-            offer.InitialPrice,
-            offer.RoundNumber,
-            offer.CreatedAt));
+        // The history row needs the database-generated offer Id, so save twice,
+        // inside one transaction: an offer is never persisted without its history.
+        await _unitOfWork.ExecuteTransactionAsync(async () =>
+        {
+            await _unitOfWork.Offers.AddAsync(offer, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+            // Record submission in immutable negotiation audit trail
+            _unitOfWork.NegotiationHistories.Add(NegotiationHistory.Record(
+                offer.Id,
+                seekerInternalId,
+                NegotiationActionType.Submitted,
+                offer.InitialPrice,
+                offer.RoundNumber,
+                offer.CreatedAt));
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
 
         // Reload with details for full response
         var createdOffer = await _unitOfWork.Offers.GetByPublicIdWithDetailsAsync(offer.PublicId, cancellationToken);
@@ -162,7 +168,9 @@ public sealed class NegotiationService : INegotiationService
 
                 _unitOfWork.NegotiationHistories.Add(NegotiationHistory.Record(
                     competing.Id,
-                    actorInternalId,
+                    // Attributed to the owner: the accepter may be another seeker,
+                    // whose name must not appear in a competitor's history.
+                    property.OwnerId,
                     NegotiationActionType.Rejected,
                     competing.CounterPrice ?? competing.InitialPrice,
                     competing.RoundNumber,
