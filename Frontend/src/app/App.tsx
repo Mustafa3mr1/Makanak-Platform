@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { RouterProvider } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ToastProvider } from '@/shared/ui/ToastContext';
+import { useAuthStore } from '@/features/auth/store/authStore';
 import { router } from './router';
 
 const queryClient = new QueryClient({
@@ -19,9 +20,25 @@ const queryClient = new QueryClient({
   },
 });
 
+const AuthQueryCacheSync: React.FC = () => {
+  const qc = useQueryClient();
+  const sessionKey = useAuthStore((s) => `${s.user?.publicId ?? ''}:${s.token ?? ''}`);
+  const prevSessionRef = useRef(sessionKey);
+
+  useEffect(() => {
+    if (prevSessionRef.current !== sessionKey) {
+      prevSessionRef.current = sessionKey;
+      qc.clear();
+    }
+  }, [qc, sessionKey]);
+
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
+      <AuthQueryCacheSync />
       <ToastProvider>
         <RouterProvider router={router} />
       </ToastProvider>

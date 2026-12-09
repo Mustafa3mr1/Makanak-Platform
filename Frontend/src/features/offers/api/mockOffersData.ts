@@ -21,7 +21,7 @@ export const MOCK_OFFERS: OfferDetailsDto[] = [
     status: 'Countered',
     createdAt: '2026-11-25T12:00:00Z',
     updatedAt: '2026-11-26T09:30:00Z',
-    allowedActions: ['accept', 'reject'],
+    allowedActions: ['reject'],
     rowVersion: 'AAAAAAAAC0A=',
     history: [
       {
@@ -62,7 +62,7 @@ export const MOCK_OFFERS: OfferDetailsDto[] = [
     status: 'Pending',
     createdAt: '2026-11-27T15:45:00Z',
     updatedAt: null,
-    allowedActions: ['accept', 'reject'],
+    allowedActions: ['reject'],
     rowVersion: 'AAAAAAAAC0B=',
     history: [
       {

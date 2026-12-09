@@ -14,13 +14,10 @@ export const OwnerOffersPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [selectedStatus, setSelectedStatus] = useState<OfferStatus | 'All'>('All');
 
-  const { data, isLoading, isError, refetch } = useIncomingOffers(page, 10);
+  const statusFilter = selectedStatus === 'All' ? undefined : selectedStatus;
+  const { data, isLoading, isError, refetch } = useIncomingOffers(page, 10, statusFilter);
 
-  const rawItems = data?.items || [];
-  const filteredItems = selectedStatus === 'All'
-    ? rawItems
-    : rawItems.filter((o) => o.status === selectedStatus);
-
+  const items = data?.items || [];
   const totalPages = data?.totalPages || 1;
 
   const tabs: { label: string; value: OfferStatus | 'All' }[] = [
@@ -96,20 +93,27 @@ export const OwnerOffersPage: React.FC = () => {
       )}
 
       {/* Empty State */}
-      {!isLoading && !isError && filteredItems.length === 0 && (
+      {!isLoading && !isError && items.length === 0 && (
         <EmptyState
           icon={Inbox}
           title={t('negotiation.noIncomingFilterTitle')}
           description={t('negotiation.noIncomingFilterDesc')}
-          actionLabel={t('property.clearFilters')}
-          onAction={() => setSelectedStatus('All')}
+          actionLabel={selectedStatus !== 'All' ? t('property.clearFilters') : undefined}
+          onAction={
+            selectedStatus !== 'All'
+              ? () => {
+                  setSelectedStatus('All');
+                  setPage(1);
+                }
+              : undefined
+          }
         />
       )}
 
       {/* List of Offers */}
-      {!isLoading && !isError && filteredItems.length > 0 && (
+      {!isLoading && !isError && items.length > 0 && (
         <div className="space-y-3">
-          {filteredItems.map((offer) => (
+          {items.map((offer) => (
             <OfferCard
               key={offer.publicId}
               offer={offer}

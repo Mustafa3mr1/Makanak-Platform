@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 export const useRtl = () => {
   const { i18n } = useTranslation();
-  const isRtl = i18n.language === 'ar';
+  const isRtl = i18n.language?.toLowerCase().startsWith('ar') ?? false;
 
   const toggleLanguage = () => {
     const nextLang = isRtl ? 'en' : 'ar';

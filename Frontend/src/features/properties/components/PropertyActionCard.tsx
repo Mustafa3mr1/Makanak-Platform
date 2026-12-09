@@ -1,23 +1,27 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, User, ShieldCheck } from 'lucide-react';
-import type { PropertyDetailsDto } from '@/shared/api/types';
+import { AlertCircle, User, ShieldCheck, Clock, ArrowRight } from 'lucide-react';
+import type { OfferListItemDto, PropertyDetailsDto } from '@/shared/api/types';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
 import { formatEgp } from '@/shared/lib/formatters';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { OfferStatusBadge } from '@/features/offers/components/OfferStatusBadge';
+import { computeLatestOfferPrice } from '@/features/offers/rules/negotiationEngine';
 import { getPropertyStatusBadge } from '../utils';
 
 export interface PropertyActionCardProps {
   property: PropertyDetailsDto;
+  activeOffer?: OfferListItemDto | null;
   onOpenOfferModal: () => void;
   className?: string;
 }
 
 export const PropertyActionCard: React.FC<PropertyActionCardProps> = ({
   property,
+  activeOffer,
   onOpenOfferModal,
   className = '',
 }) => {
@@ -27,6 +31,7 @@ export const PropertyActionCard: React.FC<PropertyActionCardProps> = ({
 
   const statusBadge = getPropertyStatusBadge(property.status, property.listingType, t);
   const isSoldOrRented = property.status === 'Sold';
+  const isPendingProperty = property.status === 'Pending';
   const isOwnerOfProperty = isAuthenticated && user?.publicId === property.owner?.publicId;
 
   const handleOfferClick = () => {
@@ -65,6 +70,13 @@ export const PropertyActionCard: React.FC<PropertyActionCardProps> = ({
               : t('property.soldNotice')}
           </p>
         </div>
+      ) : isPendingProperty ? (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5 text-center">
+          <Clock className="w-5 h-5 text-warning mx-auto" />
+          <p className="text-xs font-semibold text-amber-900">
+            {t('property.pendingNotice')}
+          </p>
+        </div>
       ) : isOwnerOfProperty ? (
         /* Owner Notice */
         <div className="p-4 rounded-xl bg-blue-50 border border-blue-100 space-y-1.5 text-center">
@@ -72,6 +84,31 @@ export const PropertyActionCard: React.FC<PropertyActionCardProps> = ({
           <p className="text-xs font-semibold text-primary-dark">
             {t('property.ownPropertyNotice')}
           </p>
+        </div>
+      ) : activeOffer ? (
+        /* Active Offer Exists — Prevent Duplicate Round 1 Submission */
+        <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <OfferStatusBadge status={activeOffer.status} roundNumber={activeOffer.roundNumber} />
+            <span className="text-xs font-bold text-primary">
+              {formatEgp(
+                computeLatestOfferPrice(activeOffer.latestPrice, activeOffer.myOfferPrice),
+                i18n.language
+              )}
+            </span>
+          </div>
+          <p className="text-xs font-medium text-blue-950">
+            {t('property.activeOfferNotice')}
+          </p>
+          <Button
+            variant="primary"
+            size="md"
+            block
+            rightIcon={<ArrowRight className="w-4 h-4 rtl-mirror" />}
+            onClick={() => navigate(`/seeker/offers/${activeOffer.publicId}`)}
+          >
+            {t('property.viewActiveOffer')}
+          </Button>
         </div>
       ) : (
         /* Make Offer Button */

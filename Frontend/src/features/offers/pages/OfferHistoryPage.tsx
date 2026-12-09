@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MessageSquare, AlertTriangle } from 'lucide-react';
 import type { OfferStatus } from '@/shared/api/types';
@@ -11,16 +12,14 @@ import { OfferCard } from '../components/OfferCard';
 
 export const OfferHistoryPage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [selectedStatus, setSelectedStatus] = useState<OfferStatus | 'All'>('All');
 
-  const { data, isLoading, isError, refetch } = useMyOffers(page, 10);
+  const statusFilter = selectedStatus === 'All' ? undefined : selectedStatus;
+  const { data, isLoading, isError, refetch } = useMyOffers(page, 10, statusFilter);
 
-  const rawItems = data?.items || [];
-  const filteredItems = selectedStatus === 'All'
-    ? rawItems
-    : rawItems.filter((o) => o.status === selectedStatus);
-
+  const items = data?.items || [];
   const totalPages = data?.totalPages || 1;
 
   const tabs: { label: string; value: OfferStatus | 'All' }[] = [
@@ -40,7 +39,7 @@ export const OfferHistoryPage: React.FC = () => {
             {t('nav.offerHistory')}
           </h1>
           <p className="text-xs text-text-secondary mt-1">
-            Review your submitted offers, negotiate directly with owners, and finalize property deals.
+            {t('negotiation.offerHistorySubtitle')}
           </p>
         </div>
       </div>
@@ -97,20 +96,33 @@ export const OfferHistoryPage: React.FC = () => {
       )}
 
       {/* Empty State */}
-      {!isLoading && !isError && filteredItems.length === 0 && (
+      {!isLoading && !isError && items.length === 0 && (
         <EmptyState
           icon={MessageSquare}
-          title="No Offers Found"
-          description="There are no property offers matching the selected filter."
-          actionLabel={t('property.clearFilters')}
-          onAction={() => setSelectedStatus('All')}
+          title={t('negotiation.noOffersTitle')}
+          description={
+            selectedStatus === 'All'
+              ? t('negotiation.noOffersAllDesc')
+              : t('negotiation.noOffersDesc')
+          }
+          actionLabel={
+            selectedStatus === 'All' ? t('home.ctaBrowse') : t('property.clearFilters')
+          }
+          onAction={() => {
+            if (selectedStatus === 'All') {
+              navigate('/properties');
+            } else {
+              setSelectedStatus('All');
+              setPage(1);
+            }
+          }}
         />
       )}
 
       {/* List of Offers */}
-      {!isLoading && !isError && filteredItems.length > 0 && (
+      {!isLoading && !isError && items.length > 0 && (
         <div className="space-y-3">
-          {filteredItems.map((offer) => (
+          {items.map((offer) => (
             <OfferCard key={offer.publicId} offer={offer} />
           ))}
         </div>
