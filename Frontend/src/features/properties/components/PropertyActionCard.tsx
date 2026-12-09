@@ -85,6 +85,13 @@ export const PropertyActionCard: React.FC<PropertyActionCardProps> = ({
             {t('property.ownPropertyNotice')}
           </p>
         </div>
+      ) : isAuthenticated && user?.userType !== 'Seeker' ? (
+        /* Only seekers can submit offers */
+        <div className="p-4 rounded-xl bg-slate-100 border border-line text-center">
+          <p className="text-xs font-semibold text-text-secondary">
+            {t('property.seekerOnlyNotice')}
+          </p>
+        </div>
       ) : activeOffer ? (
         /* Active Offer Exists — Prevent Duplicate Round 1 Submission */
         <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
