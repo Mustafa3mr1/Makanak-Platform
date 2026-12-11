@@ -162,6 +162,20 @@
     "primaryBadge": "Primary",
     "previewSummary": "Listing Preview Summary"
   },
+  "cities": {
+    "6th of October": "6th of October",
+    "Alexandria": "Alexandria",
+    "Cairo": "Cairo",
+    "Downtown": "Downtown",
+    "El Gouna": "El Gouna",
+    "Giza": "Giza",
+    "Maadi": "Maadi",
+    "Nasr City": "Nasr City",
+    "New Cairo": "New Cairo",
+    "North Coast": "North Coast",
+    "Sheikh Zayed": "Sheikh Zayed",
+    "Smart Village": "Smart Village"
+  },
   "negotiation": {
     "roundOf": "Round {{current}} of {{max}}",
     "initialOffer": "Initial Offer",

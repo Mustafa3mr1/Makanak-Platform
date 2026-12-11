@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bed, Bath, Maximize2, Building2, Tag, Calendar } from 'lucide-react';
 import type { PropertyDetailsDto } from '@/shared/api/types';
-import { formatArea, formatDate } from '@/shared/lib/formatters';
+import { formatDate } from '@/shared/lib/formatters';
 import { getPropertyTypeLabel, getListingTypeBadge } from '../utils';
 
 export interface PropertySpecsProps {
@@ -12,6 +12,7 @@ export interface PropertySpecsProps {
 
 export const PropertySpecs: React.FC<PropertySpecsProps> = ({ property, className = '' }) => {
   const { t, i18n } = useTranslation();
+  const num = (n?: number) => (n ?? 0).toLocaleString(i18n.language.startsWith('ar') ? 'ar-EG' : 'en-US');
 
   const listingBadge = getListingTypeBadge(property.listingType, t);
 
@@ -20,17 +21,17 @@ export const PropertySpecs: React.FC<PropertySpecsProps> = ({ property, classNam
       icon: Maximize2,
       label: t('property.area'),
       // Binding Decision 6: Area row displays area in m² (not a price)
-      value: formatArea(property.areaSqm),
+      value: num(property.areaSqm)+' '+ t('property.sqm')
     },
     {
       icon: Bed,
       label: t('property.bedrooms'),
-      value: property.bedrooms ?? 0,
+      value: num(property.bedrooms),
     },
     {
       icon: Bath,
       label: t('property.bathrooms'),
-      value: property.bathrooms ?? 0,
+      value: num(property.bathrooms),
     },
     {
       icon: Building2,

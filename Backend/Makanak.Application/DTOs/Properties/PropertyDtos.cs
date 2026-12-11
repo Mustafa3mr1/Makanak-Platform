@@ -85,7 +85,6 @@ public record UpdatePropertyRequestDto(
     IReadOnlyList<string>? Features,
     string RowVersion,
     PropertyStatus? Status = null
-    rowVersion: string;
 );
 
 public record PropertyFilterQueryDto(

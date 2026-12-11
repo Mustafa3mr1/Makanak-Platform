@@ -31,26 +31,14 @@ import type { PropertyFormData } from './PropertyFormStep1Basic';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
 
-const CITIES = [
-  'Cairo',
-  'Giza',
-  'New Cairo',
-  'Sheikh Zayed',
-  'Alexandria',
-  'North Coast',
-];
 
 const AVAILABLE_FEATURES = [
-  'Private Garden',
-  'Swimming Pool',
-  'Balcony',
-  'Elevator',
-  'Smart Home',
-  'Security 24/7',
-  'Covered Parking',
-  'Central AC',
-  'Maid Room',
-  'Pet Friendly',
+  'Parking',
+  'Security',
+  'Balcony', 
+  'Elevator', 
+  'AirConditioning', 
+  'Gym'
 ];
 
 const FEATURE_ICONS: Record<string, React.ReactNode> = {
