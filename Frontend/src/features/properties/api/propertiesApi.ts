@@ -26,6 +26,7 @@ export const httpPropertiesApi: PropertiesApi = {
   async list(params) {
     const response = await apiClient.get<PropertyListItemDtoPagedResult>('/api/Properties', {
       params,
+      paramsSerializer: { indexes: null },
     });
     return response.data;
   },
@@ -56,25 +57,20 @@ export const httpPropertiesApi: PropertiesApi = {
     return response.data;
   },
 
-async uploadImages(publicId, files) {
-  const formData = new FormData();
+  async uploadImages(publicId, files) {
+    const formData = new FormData();
 
-  files.forEach((file) => {
-    formData.append('files', file);
-  });
+    files.forEach((file) => {
+      formData.append('files', file);
+    });
 
-  console.log('Uploading images:', files.length);
-  console.log('Property ID:', publicId);
+    const response = await apiClient.post<PropertyImageItemDto[]>(
+      `/api/Properties/${publicId}/images`,
+      formData
+    );
 
-  const response = await apiClient.post<PropertyImageItemDto[]>(
-    `/api/Properties/${publicId}/images`,
-    formData
-  );
-
-  console.log('Upload response:', response.data);
-
-  return response.data;
-},
+    return response.data;
+  },
 
   async setPrimaryImage(publicId, imageId) {
     const response = await apiClient.put<PropertyImageItemDto>(

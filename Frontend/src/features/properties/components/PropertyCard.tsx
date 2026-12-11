@@ -14,7 +14,7 @@ import {
 import type { PropertyListItemDto } from '@/shared/api/types';
 import { Badge } from '@/shared/ui/Badge';
 import { Card } from '@/shared/ui/Card';
-import { formatEgp, formatArea } from '@/shared/lib/formatters';
+import { formatEgp } from '@/shared/lib/formatters';
 import { getPropertyStatusBadge, getListingTypeBadge } from '../utils';
 import { getImageUrl } from '@/shared/api/env';
 
@@ -30,6 +30,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   className = '',
 }) => {
   const { t, i18n } = useTranslation();
+  const num = (n?: number) => (n ?? 0).toLocaleString(i18n.language.startsWith('ar') ? 'ar-EG' : 'en-US');
 
   const isRTL = i18n.dir() === 'rtl';
 
