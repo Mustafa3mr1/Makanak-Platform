@@ -1,7 +1,20 @@
+
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UseFormReturn } from 'react-hook-form';
-import { UploadCloud, Image as ImageIcon, X } from 'lucide-react';
+import {
+  UploadCloud,
+  Image as ImageIcon,
+  X,
+  Images,
+  CheckCircle2,
+  Trash2,
+  MapPin,
+  BedDouble,
+  Bath,
+  Maximize2,
+} from 'lucide-react';
+
 import type { PropertyImageItemDto } from '@/shared/api/types';
 import type { PropertyFormData } from './PropertyFormStep1Basic';
 import { formatEgp, formatArea } from '@/shared/lib/formatters';
@@ -16,27 +29,46 @@ export const PropertyFormStep3Photos: React.FC<{
 }> = ({ form, files, onFilesChange, existingImages = [] }) => {
   const { t, i18n } = useTranslation();
   const { watch } = form;
+
   const values = watch();
   const inputRef = useRef<HTMLInputElement>(null);
   const [previews, setPreviews] = useState<string[]>([]);
 
+  const isRTL = i18n.dir() === 'rtl';
+  const remainingImages = Math.max(0, MAX_IMAGES - files.length);
+
   useEffect(() => {
     const urls = files.map((file) =>
-      typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+      typeof URL !== 'undefined' &&
+      typeof URL.createObjectURL === 'function'
         ? URL.createObjectURL(file)
         : ''
     );
+
     setPreviews(urls);
+
     return () => {
       urls.forEach((url) => {
-        if (url && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+        if (
+          url &&
+          typeof URL.revokeObjectURL === 'function'
+        ) {
+          URL.revokeObjectURL(url);
+        }
       });
     };
   }, [files]);
 
-  const handleSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSelect = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const selected = Array.from(event.target.files ?? []);
-    onFilesChange([...files, ...selected].slice(0, MAX_IMAGES));
+    const allowedFiles = selected.slice(0, remainingImages);
+
+    if (allowedFiles.length > 0) {
+      onFilesChange([...files, ...allowedFiles]);
+    }
+
     event.target.value = '';
   };
 
@@ -44,13 +76,96 @@ export const PropertyFormStep3Photos: React.FC<{
     onFilesChange(files.filter((_, i) => i !== index));
   };
 
+  const summaryItems = [
+    {
+      label: isRTL ? 'عنوان العقار' : 'Property Title',
+      value: values.title || '—',
+      icon: <ImageIcon size={16} />,
+    },
+    {
+      label: isRTL ? 'السعر المطلوب' : 'Asking Price',
+      value: formatEgp(values.price, i18n.language),
+      icon: null,
+      highlight: true,
+    },
+    {
+      label: isRTL ? 'نوع العقار' : 'Property Type',
+      value: `${values.propertyType || '—'} (${values.listingType || '—'})`,
+      icon: null,
+    },
+    {
+      label: isRTL ? 'المساحة والغرف' : 'Specifications',
+      value: (
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="inline-flex items-center gap-1">
+            <Maximize2 size={13} />
+            {formatArea(values.areaSqm)}
+          </span>
+          <span className="text-slate-300">•</span>
+          <span className="inline-flex items-center gap-1">
+            <BedDouble size={13} />
+            {values.bedrooms || 0}
+          </span>
+          <span className="text-slate-300">•</span>
+          <span className="inline-flex items-center gap-1">
+            <Bath size={13} />
+            {values.bathrooms || 0}
+          </span>
+        </span>
+      ),
+      icon: null,
+    },
+    {
+      label: isRTL ? 'الموقع' : 'Location',
+      value: values.address
+        ? `${values.address}${values.city ? `, ${values.city}` : ''}`
+        : values.city || '—',
+      icon: <MapPin size={16} />,
+      fullWidth: true,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Upload Dropzone */}
-      <div className="space-y-2">
-        <label className="block text-sm font-semibold text-text-primary">
-          {t('property.uploadImages')}
-        </label>
+    <div dir={isRTL ? 'rtl' : 'ltr'} className="space-y-7">
+      {/* Heading */}
+      <div className="flex items-start gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+          <Images size={23} />
+        </div>
+
+        <div>
+          <h3 className="text-lg font-extrabold text-slate-800">
+            {isRTL ? 'صور العقار' : 'Property Photos'}
+          </h3>
+
+          <p className="mt-1 text-sm leading-relaxed text-slate-500">
+            {isRTL
+              ? 'أضف صورًا واضحة وجذابة لمساعدة المشترين والمستأجرين على اكتشاف عقارك.'
+              : 'Add clear and attractive photos to help buyers and tenants discover your property.'}
+          </p>
+        </div>
+      </div>
+
+      {/* Upload Section */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h4 className="text-sm font-extrabold text-slate-800">
+              {t('property.uploadImages')}
+            </h4>
+
+            <p className="mt-1 text-xs text-slate-500">
+              {isRTL
+                ? 'اختر أفضل الصور التي تعرض تفاصيل عقارك.'
+                : 'Choose the best photos showcasing your property.'}
+            </p>
+          </div>
+
+          <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600">
+            {files.length} / {MAX_IMAGES}
+          </span>
+        </div>
+
         <input
           ref={inputRef}
           type="file"
@@ -58,115 +173,234 @@ export const PropertyFormStep3Photos: React.FC<{
           accept="image/jpeg,image/png,image/webp"
           className="hidden"
           onChange={handleSelect}
+          disabled={remainingImages === 0}
         />
-        <div
-          onClick={() => inputRef.current?.click()}
-          className="border-2 border-dashed border-line hover:border-primary rounded-2xl p-6 text-center cursor-pointer transition-colors bg-slate-50/50 hover:bg-blue-50/20"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-primary flex items-center justify-center mx-auto mb-3">
-            <UploadCloud className="w-6 h-6" />
-          </div>
-          <span className="text-sm font-bold text-text-primary block">
-            {t('property.clickToUpload')}
-          </span>
-          <span className="text-xs text-text-secondary mt-1 block">
-            {t('property.maxImagesHelp')}
-          </span>
-        </div>
-      </div>
 
-      {/* Existing Photos (edit mode) */}
-      {existingImages.length > 0 && (
-        <div className="space-y-2">
-          <span className="text-xs font-semibold text-text-secondary block">
-            {t('property.uploadedPhotosCount', { count: existingImages.length })}
+        <label
+          htmlFor="property-photo-upload"
+          onClick={(event) => {
+            if (remainingImages === 0) {
+              event.preventDefault();
+              return;
+            }
+            inputRef.current?.click();
+          }}
+          className={`group flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all duration-300 ${
+            remainingImages === 0
+              ? 'cursor-not-allowed border-slate-200 bg-slate-100 opacity-60'
+              : 'border-blue-200 bg-gradient-to-b from-blue-50/70 to-white hover:border-blue-400 hover:bg-blue-50'
+          }`}
+        >
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 shadow-sm transition-transform duration-300 group-hover:scale-110">
+            <UploadCloud size={30} />
+          </div>
+
+          <span className="text-sm font-extrabold text-slate-800">
+            {remainingImages === 0
+              ? isRTL
+                ? 'وصلت للحد الأقصى للصور'
+                : 'Maximum number of photos reached'
+              : t('property.clickToUpload')}
           </span>
-          <div className="flex flex-wrap gap-3">
+
+          <span className="mt-2 text-xs text-slate-500">
+            {isRTL
+              ? `يمكنك إضافة ${remainingImages} صور أخرى`
+              : `You can add ${remainingImages} more photos`}
+          </span>
+
+          <span className="mt-4 rounded-lg bg-white px-4 py-2 text-xs font-bold text-blue-600 shadow-sm ring-1 ring-blue-100 transition-colors group-hover:bg-blue-600 group-hover:text-white">
+            {isRTL ? 'تصفح الصور' : 'Browse Photos'}
+          </span>
+
+          <span className="mt-3 text-[11px] text-slate-400">
+            JPG, PNG, WEBP
+          </span>
+        </label>
+
+        {/* Hidden input label target */}
+        <input
+          id="property-photo-upload"
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={handleSelect}
+          disabled={remainingImages === 0}
+        />
+      </section>
+
+      {/* Existing Photos */}
+      {existingImages.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h4 className="text-sm font-extrabold text-slate-800">
+                {isRTL ? 'الصور الحالية' : 'Current Photos'}
+              </h4>
+
+              <p className="mt-1 text-xs text-slate-500">
+                {t('property.uploadedPhotosCount', {
+                  count: existingImages.length,
+                })}
+              </p>
+            </div>
+
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 size={19} />
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {existingImages.map((image) => (
               <div
                 key={image.publicId}
-                className="relative w-24 h-20 rounded-xl overflow-hidden border border-line"
+                className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm"
               >
-                <img src={image.url ?? undefined} alt="Property" className="w-full h-full object-cover" />
+                <img
+                  src={image.url ?? undefined}
+                  alt="Property"
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent opacity-70" />
+
                 {image.isPrimary && (
-                  <span className="absolute bottom-1 inset-x-1 text-[9px] bg-primary text-white text-center rounded font-semibold py-0.5">
+                  <span className="absolute bottom-2 inset-x-2 flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-2 py-1.5 text-[10px] font-bold text-white shadow-lg">
+                    <CheckCircle2 size={12} />
                     {t('property.primaryBadge')}
                   </span>
                 )}
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* New Photo Previews */}
+      {/* New Photos */}
       {files.length > 0 && (
-        <div className="space-y-2">
-          <span className="text-xs font-semibold text-text-secondary block">
-            {t('property.uploadedPhotosCount', { count: files.length })}
-          </span>
-          <div className="flex flex-wrap gap-3">
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h4 className="text-sm font-extrabold text-slate-800">
+                {isRTL ? 'الصور الجديدة' : 'New Photos'}
+              </h4>
+
+              <p className="mt-1 text-xs text-slate-500">
+                {t('property.uploadedPhotosCount', {
+                  count: files.length,
+                })}
+              </p>
+            </div>
+
+            <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-600">
+              {isRTL ? 'جاهزة للرفع' : 'Ready to upload'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {files.map((file, index) => (
               <div
                 key={`${file.name}-${index}`}
-                className="relative w-24 h-20 rounded-xl overflow-hidden border border-line group"
+                className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm"
               >
-                <img src={previews[index]} alt="Property" className="w-full h-full object-cover" />
+                {previews[index] && (
+                  <img
+                    src={previews[index]}
+                    alt={file.name}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                )}
+
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent opacity-70" />
+
                 <button
                   type="button"
                   onClick={() => handleRemove(index)}
-                  className="absolute top-1 end-1 w-5 h-5 rounded-full bg-slate-900/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label={isRTL ? 'حذف الصورة' : 'Remove photo'}
+                  className="absolute end-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl bg-slate-950/70 text-white opacity-100 shadow-lg transition-all hover:bg-red-500 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                 >
-                  <X className="w-3 h-3" />
+                  <X size={16} />
                 </button>
-                {index === 0 && existingImages.length === 0 && (
-                  <span className="absolute bottom-1 inset-x-1 text-[9px] bg-primary text-white text-center rounded font-semibold py-0.5">
-                    {t('property.primaryBadge')}
-                  </span>
-                )}
+
+                <div className="absolute bottom-2 inset-x-2">
+                  {index === 0 && existingImages.length === 0 && (
+                    <span className="mb-1.5 flex w-fit items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-[10px] font-bold text-white shadow-lg">
+                      <CheckCircle2 size={11} />
+                      {t('property.primaryBadge')}
+                    </span>
+                  )}
+
+                  <p className="truncate text-[10px] font-medium text-white">
+                    {file.name}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Review Summary */}
-      <div className="p-4 rounded-2xl bg-slate-50 border border-line space-y-3">
-        <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider flex items-center gap-2">
-          <ImageIcon className="w-4 h-4 text-primary" />
-          <span>{t('property.previewSummary')}</span>
-        </h4>
-        <div className="grid grid-cols-2 gap-3 text-xs">
-          <div>
-            <span className="text-text-secondary block">Title:</span>
-            <strong className="text-text-primary truncate block">{values.title || '—'}</strong>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/80 p-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+            <ImageIcon size={20} />
           </div>
+
           <div>
-            <span className="text-text-secondary block">Asking Price:</span>
-            <strong className="text-primary font-bold">
-              {formatEgp(values.price, i18n.language)}
-            </strong>
-          </div>
-          <div>
-            <span className="text-text-secondary block">Type:</span>
-            <strong className="text-text-primary">
-              {values.propertyType} ({values.listingType})
-            </strong>
-          </div>
-          <div>
-            <span className="text-text-secondary block">Specs:</span>
-            <strong className="text-text-primary">
-              {formatArea(values.areaSqm)} • {values.bedrooms || 0} Beds • {values.bathrooms || 0} Baths
-            </strong>
-          </div>
-          <div className="col-span-2">
-            <span className="text-text-secondary block">Location:</span>
-            <strong className="text-text-primary truncate block">
-              {values.address ? `${values.address}, ${values.city}` : values.city}
-            </strong>
+            <h4 className="text-sm font-extrabold text-slate-800">
+              {t('property.previewSummary')}
+            </h4>
+
+            <p className="mt-1 text-xs text-slate-500">
+              {isRTL
+                ? 'راجع تفاصيل العقار قبل إتمام النشر.'
+                : 'Review your property details before publishing.'}
+            </p>
           </div>
         </div>
-      </div>
+
+        <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
+          {summaryItems.map((item, index) => (
+            <div
+              key={index}
+              className={`min-w-0 rounded-xl bg-slate-50 p-3 ${
+                item.fullWidth ? 'sm:col-span-2' : ''
+              }`}
+            >
+              <div className="mb-2 flex items-center gap-2 text-slate-400">
+                {item.icon}
+                <span className="text-[11px] font-semibold">
+                  {item.label}
+                </span>
+              </div>
+
+              <div
+                className={`truncate text-sm font-bold ${
+                  item.highlight
+                    ? 'text-blue-600'
+                    : 'text-slate-800'
+                }`}
+              >
+                {item.value}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+          <span className="text-xs font-semibold text-slate-500">
+            {isRTL ? 'عدد الصور المضافة' : 'Photos added'}
+          </span>
+
+          <span className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
+            <Images size={15} className="text-blue-600" />
+            {files.length + existingImages.length}
+          </span>
+        </div>
+      </section>
     </div>
   );
 };
