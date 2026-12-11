@@ -1,39 +1,60 @@
+
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Globe, LogOut, Home, Building2, Menu, X } from 'lucide-react';
+import {
+  Globe,
+  LogOut,
+  Home,
+  Building2,
+  Menu,
+  X,
+  ChevronDown,
+} from 'lucide-react';
+
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { useRtl } from '@/shared/hooks/useRtl';
 import { Button } from '../Button';
 
 export const Navbar: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
   const { user, isAuthenticated, logout } = useAuthStore();
   const { toggleLanguage, currentLanguage } = useRtl();
+
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
-  // Inside the admin area the Sidebar already shows the brand on large screens,
-  // so we hide it from the Navbar there. Below `lg` the Sidebar is usually
-  // collapsed (tablet / phone), so the Navbar brand stays visible.
-  const isAdminArea = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isRTL =
+    i18n.dir() === 'rtl' ||
+    currentLanguage === 'ar';
+
+  const isAdminArea =
+    pathname === '/admin' || pathname.startsWith('/admin/');
+
+  const isPropertiesActive =
+    pathname === '/properties' || pathname.startsWith('/properties/');
 
   React.useEffect(() => {
     if (!isMobileMenuOpen) return;
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsMobileMenuOpen(false);
     };
+
     window.addEventListener('keydown', onKeyDown);
+
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isMobileMenuOpen]);
 
-  // Close the mobile drawer whenever the route changes
   React.useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
   const handleLogout = () => {
+    setIsMobileMenuOpen(false);
     logout();
     navigate('/login');
   };
@@ -46,78 +67,104 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/*
-            Brand Logo.
-            In the admin area on lg+ screens we use `invisible` (not `hidden`) so the
-            element keeps its width. That keeps the nav links and actions in the same
-            place thanks to `justify-between`. `invisible` also removes it from the
-            tab order and from screen readers.
-          */}
+    <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 shadow-[0_4px_24px_rgba(15,23,42,0.04)] backdrop-blur-xl">
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-[76px] items-center justify-between">
+
+          {/* Brand */}
           <Link
             to="/"
-            className={`flex items-center gap-2.5 ${isAdminArea ? 'lg:invisible' : ''}`}
+            className={`group flex shrink-0 items-center gap-3 ${
+              isAdminArea ? 'lg:invisible' : ''
+            }`}
           >
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-soft">
-              <Building2 className="w-6 h-6" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#142D4E] text-white shadow-lg shadow-blue-900/20 transition-transform duration-300 group-hover:scale-105">
+              <Building2 size={24} strokeWidth={2.2} />
             </div>
+
             <div className="flex flex-col">
-              <span className="font-extrabold text-xl tracking-tight text-slate-900 leading-none">
+              <span className="text-[22px] font-black leading-none tracking-tight text-[#142D4E]">
                 Makanak
               </span>
-              <span className="text-[10px] font-semibold text-primary uppercase tracking-widest">
+
+              <span className="mt-1 text-[11px] font-bold tracking-[0.22em] text-blue-600">
                 مكانك
               </span>
             </div>
           </Link>
 
-          {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center gap-8">
+          {/* Desktop Navigation */}
+          <nav className="hidden items-center gap-2 md:flex">
             <Link
               to="/properties"
-              className="text-sm font-medium text-slate-600 hover:text-primary transition-colors"
+              className={`relative flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-200 ${
+                isPropertiesActive
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#142D4E]'
+              }`}
             >
-              {t('nav.properties', 'Properties')}
+              <Building2 size={17} />
+
+              <span>{t('nav.properties', 'Properties')}</span>
+
+              {isPropertiesActive && (
+                <span className="absolute bottom-0 left-4 right-4 h-[2px] rounded-full bg-blue-600" />
+              )}
             </Link>
-            <Link
-              to="/_kit"
-              className="text-sm font-medium text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              UI Kit
-            </Link>
+
+            
           </nav>
 
-          {/* Right actions: Lang Switcher & Auth */}
-          <div className="hidden md:flex items-center gap-3">
+          {/* Desktop Actions */}
+          <div className="hidden items-center gap-3 md:flex">
+
             {/* Language Switch */}
             <button
+              type="button"
               onClick={toggleLanguage}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition-colors"
               title="Toggle Language"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-600 transition-all hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
             >
-              <Globe className="w-3.5 h-3.5" />
-              <span>{currentLanguage === 'ar' ? 'English' : 'العربية'}</span>
+              <Globe size={16} />
+              <span>
+                {currentLanguage === 'ar' ? 'English' : 'العربية'}
+              </span>
             </button>
+
+            <div className="h-8 w-px bg-slate-200" />
 
             {isAuthenticated && user ? (
               <div className="flex items-center gap-3">
+
                 <Link to={getDashboardPath()}>
-                  <Button variant="secondary" size="sm" leftIcon={<Home className="w-4 h-4" />}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    leftIcon={<Home size={16} />}
+                  >
                     {t('nav.dashboard', 'Dashboard')}
                   </Button>
                 </Link>
-                <div className="flex items-center gap-2 ps-2 border-s border-slate-200">
-                  <span className="text-xs font-medium text-slate-700 hidden lg:inline">
-                    {user.fullName || user.email}
-                  </span>
+
+                <div className="flex items-center gap-2 border-s border-slate-200 ps-3">
+                  <div className="hidden max-w-[150px] flex-col lg:flex">
+                    <span className="truncate text-xs font-bold text-[#142D4E]">
+                      {user.fullName || user.email}
+                    </span>
+
+                    <span className="text-[10px] text-slate-400">
+                      {user.userType}
+                    </span>
+                  </div>
+
                   <button
+                    type="button"
                     onClick={handleLogout}
-                    className="p-2 text-slate-400 hover:text-brand-error hover:bg-red-50 rounded-lg transition-colors"
                     title={t('nav.logout', 'Logout')}
+                    className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-all hover:bg-red-50 hover:text-red-600"
                   >
-                    <LogOut className="w-4 h-4" />
+                    <LogOut size={18} />
                   </button>
                 </div>
               </div>
@@ -128,6 +175,7 @@ export const Navbar: React.FC = () => {
                     {t('nav.login', 'Sign In')}
                   </Button>
                 </Link>
+
                 <Link to="/register">
                   <Button variant="primary" size="sm">
                     {t('nav.register', 'Sign Up')}
@@ -137,71 +185,111 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
-          {/* Mobile hamburger */}
-          <div className="flex md:hidden items-center gap-2">
+          {/* Mobile Actions */}
+          <div className="flex items-center gap-2 md:hidden">
+
             <button
               type="button"
               onClick={toggleLanguage}
               aria-label="Toggle Language"
-              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
             >
-              <Globe className="w-4 h-4" />
+              <Globe size={19} />
             </button>
+
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={isMobileMenuOpen}
-              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-[#142D4E] transition-colors hover:bg-blue-50"
             >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMobileMenuOpen ? (
+                <X size={22} />
+              ) : (
+                <Menu size={22} />
+              )}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Mobile Navigation */}
       {isMobileMenuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-          className="md:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-3"
-        >
-          <Link
-            to="/properties"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
-          >
-            {t('nav.properties', 'Properties')}
-          </Link>
-          <Link
-            to="/_kit"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-500 hover:bg-slate-50"
-          >
-            UI Kit Demo
-          </Link>
-          <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
-            {isAuthenticated ? (
+        <div className="border-t border-slate-100 bg-white px-4 pb-6 pt-4 shadow-xl md:hidden">
+
+          <nav className="flex flex-col gap-2">
+
+            <Link
+              to="/properties"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-bold transition-colors ${
+                isPropertiesActive
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Building2 size={19} />
+              {t('nav.properties', 'Properties')}
+            </Link>
+
+            
+
+          </nav>
+
+          <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4">
+
+            {isAuthenticated && user ? (
               <>
-                <Link to={getDashboardPath()} onClick={() => setIsMobileMenuOpen(false)}>
-                  <Button variant="primary" size="md" block>
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <p className="text-sm font-bold text-[#142D4E]">
+                    {user.fullName || user.email}
+                  </p>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    {user.userType}
+                  </p>
+                </div>
+
+                <Link
+                  to={getDashboardPath()}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <Button
+                    variant="primary"
+                    size="md"
+                    block
+                    leftIcon={<Home size={17} />}
+                  >
                     {t('nav.dashboard', 'Dashboard')}
                   </Button>
                 </Link>
-                <Button variant="danger" size="md" block onClick={handleLogout}>
+
+                <Button
+                  variant="danger"
+                  size="md"
+                  block
+                  onClick={handleLogout}
+                  leftIcon={<LogOut size={17} />}
+                >
                   {t('nav.logout', 'Logout')}
                 </Button>
               </>
             ) : (
               <>
-                <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>
+                <Link
+                  to="/login"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
                   <Button variant="secondary" size="md" block>
                     {t('nav.login', 'Sign In')}
                   </Button>
                 </Link>
-                <Link to="/register" onClick={() => setIsMobileMenuOpen(false)}>
+
+                <Link
+                  to="/register"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
                   <Button variant="primary" size="md" block>
                     {t('nav.register', 'Sign Up')}
                   </Button>
