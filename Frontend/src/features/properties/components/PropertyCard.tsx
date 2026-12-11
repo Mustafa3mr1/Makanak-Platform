@@ -2,7 +2,15 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bed, Bath, Maximize2, MapPin } from 'lucide-react';
+import {
+  Bed,
+  Bath,
+  Maximize2,
+  MapPin,
+  ArrowUpLeft,
+  ImageOff,
+} from 'lucide-react';
+
 import type { PropertyListItemDto } from '@/shared/api/types';
 import { Badge } from '@/shared/ui/Badge';
 import { Card } from '@/shared/ui/Card';
@@ -24,16 +32,19 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   const { t, i18n } = useTranslation();
   const num = (n?: number) => (n ?? 0).toLocaleString(i18n.language.startsWith('ar') ? 'ar-EG' : 'en-US');
 
+  const isRTL = i18n.dir() === 'rtl';
+
   const [imgSrc, setImgSrc] = useState(
     getImageUrl(property.primaryImageUrl) || FALLBACK_IMAGE
   );
 
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
-  // Update image when property data changes
   useEffect(() => {
     setImgSrc(getImageUrl(property.primaryImageUrl) || FALLBACK_IMAGE);
     setImgLoaded(false);
+    setImgFailed(false);
   }, [property.primaryImageUrl]);
 
   const statusBadge = getPropertyStatusBadge(
@@ -42,23 +53,23 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
     t
   );
 
-  const listingBadge = getListingTypeBadge(
-    property.listingType,
-    t
-  );
+  const listingBadge = getListingTypeBadge(property.listingType, t);
 
   return (
     <Link
       to={`/properties/${property.publicId}`}
-      className={`group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-card ${className}`}
+      className={`group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 ${className}`}
     >
-      <Card hoverable className="h-full flex flex-col p-0 overflow-hidden border border-line bg-surface">
-
-        {/* Image */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-
+      <Card
+        hoverable
+        className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-0 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-blue-200 group-hover:shadow-xl group-hover:shadow-slate-200/60"
+      >
+        {/* Property Image */}
+        <div className="relative aspect-[16/11] w-full overflow-hidden bg-slate-100">
           {!imgLoaded && (
-            <div className="absolute inset-0 bg-slate-200 animate-pulse" />
+            <div className="absolute inset-0 z-10 flex animate-pulse items-center justify-center bg-slate-100">
+              <ImageOff size={30} className="text-slate-300" />
+            </div>
           )}
 
           <img
@@ -67,67 +78,114 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
             loading="lazy"
             onLoad={() => setImgLoaded(true)}
             onError={() => {
-              setImgSrc(FALLBACK_IMAGE);
-              setImgLoaded(false);
+              if (!imgFailed) {
+                setImgFailed(true);
+                setImgSrc(FALLBACK_IMAGE);
+                setImgLoaded(false);
+              } else {
+                setImgLoaded(true);
+              }
             }}
-            className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+            className={`h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-110 ${
               imgLoaded ? 'opacity-100' : 'opacity-0'
             }`}
           />
 
+          {/* Image Overlay */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-100" />
+
           {/* Badges */}
-          <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
-            <Badge variant={listingBadge.variant} size="sm" className="shadow-sm backdrop-blur-xs">
+          <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+            <Badge
+              variant={listingBadge.variant}
+              size="sm"
+              className="rounded-lg border border-white/30 shadow-md backdrop-blur-md"
+            >
               {listingBadge.label}
             </Badge>
 
-            <Badge variant={statusBadge.variant} size="sm" className="shadow-sm backdrop-blur-xs">
+            <Badge
+              variant={statusBadge.variant}
+              size="sm"
+              className="rounded-lg border border-white/30 shadow-md backdrop-blur-md"
+            >
               {statusBadge.label}
             </Badge>
           </div>
+
+          {/* Image Bottom Accent */}
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-blue-500 via-blue-400 to-cyan-400 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         </div>
 
-        {/* Content */}
-        <div className="p-4 flex-1 flex flex-col justify-between">
+        {/* Property Details */}
+        <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
           <div>
-
             {/* Price */}
-            <div className="text-xl font-bold text-primary mb-1">
-              {formatEgp(property.price, i18n.language)}
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xl font-extrabold tracking-tight text-blue-700 sm:text-2xl">
+                {formatEgp(property.price, i18n.language)}
+              </p>
+
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 transition-all duration-300 group-hover:bg-blue-600 group-hover:text-white">
+                <ArrowUpLeft
+                  size={17}
+                  className={`transition-transform duration-300 ${
+                    isRTL
+                      ? 'rotate-[-90deg] group-hover:-translate-x-0.5'
+                      : 'rotate-0 group-hover:-translate-y-0.5'
+                  }`}
+                />
+              </span>
             </div>
 
             {/* Title */}
-            <h3 className="text-base font-semibold text-text-primary line-clamp-1 group-hover:text-primary transition-colors mb-2">
+            <h3 className="mb-2 line-clamp-1 text-base font-extrabold text-slate-800 transition-colors duration-200 group-hover:text-blue-700 sm:text-lg">
               {property.title}
             </h3>
 
             {/* Location */}
-            <div className="flex items-center gap-1.5 text-xs text-text-secondary mb-3">
-              <MapPin className="w-3.5 h-3.5 shrink-0 text-text-muted" />
-              <span className="line-clamp-1">
-                {property.city ? t('cities.' + property.city, property.city) : property.title}
+            <div className="mb-4 flex min-w-0 items-center gap-2 text-sm text-slate-500">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors group-hover:bg-blue-50 group-hover:text-blue-600">
+                <MapPin size={14} />
+              </span>
+
+              <span className="truncate">
+                {property.city || '—'}
               </span>
             </div>
           </div>
 
-          {/* Specs */}
-          <div className="pt-3 border-t border-line flex items-center justify-between text-xs text-text-secondary">
-
-            <div className="flex items-center gap-1" title={t('property.bedrooms')}>
-              <Bed className="w-4 h-4 text-text-muted" />
-              <span>{num(property.bedrooms)}</span>
+          {/* Property Specifications */}
+          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-4">
+            <div className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl bg-slate-50 px-1.5 py-2.5 transition-colors group-hover:bg-blue-50/60">
+              <Bed size={17} className="text-slate-400" />
+              <span className="text-xs font-bold text-slate-700">
+                {property.bedrooms ?? 0}
+              </span>
+              <span className="text-[10px] text-slate-400">
+                {t('property.bedrooms')}
+              </span>
             </div>
 
-            <div className="flex items-center gap-1" title={t('property.bathrooms')}>
-              <Bath className="w-4 h-4 text-text-muted" />
-              <span>{num(property.bathrooms)}</span>
+            <div className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl bg-slate-50 px-1.5 py-2.5 transition-colors group-hover:bg-blue-50/60">
+              <Bath size={17} className="text-slate-400" />
+              <span className="text-xs font-bold text-slate-700">
+                {property.bathrooms ?? 0}
+              </span>
+              <span className="text-[10px] text-slate-400">
+                {t('property.bathrooms')}
+              </span>
             </div>
 
-            <div className="flex items-center gap-1" title={t('property.area')}>
-              <Maximize2 className="w-4 h-4 text-text-muted" />
-              <span>{num(property.areaSqm)} {t('property.sqm')}</span>
+            <div className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl bg-slate-50 px-1.5 py-2.5 transition-colors group-hover:bg-blue-50/60">
+              <Maximize2 size={17} className="text-slate-400" />
+              <span className="text-xs font-bold text-slate-700">
+                {formatArea(property.areaSqm)}
+              </span>
+              <span className="text-[10px] text-slate-400">
+                {t('property.area')}
+              </span>
             </div>
-
           </div>
         </div>
       </Card>
