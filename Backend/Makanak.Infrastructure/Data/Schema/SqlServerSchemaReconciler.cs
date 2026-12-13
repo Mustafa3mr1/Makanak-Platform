@@ -67,7 +67,9 @@ public static class SqlServerSchemaReconciler
                     c.IsNullable,
                     c.DefaultValueSql,
                     c.ComputedColumnSql is not null,
-                    IsKey: primaryKeyColumns.Contains(c.Name)))
+                    IsKey: primaryKeyColumns.Contains(c.Name),
+                    IsStoreGenerated: c.PropertyMappings.Any(
+                        m => m.Property.ValueGenerated == ValueGenerated.OnAdd)))
                 .ToList();
 
             var operations = SchemaRepairPlanner.Plan(schema, table.Name, modelColumns, databaseColumns);

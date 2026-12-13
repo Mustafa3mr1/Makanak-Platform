@@ -16,6 +16,7 @@ public class SchemaRepairPlannerTests
 {
     private static readonly ModelColumnInfo[] OffersModelColumns =
     [
+        new("Id", "bigint", IsNullable: false, DefaultValueSql: null, IsComputed: false, IsKey: true, IsStoreGenerated: true),
         new("PropertyId", "bigint", IsNullable: false, DefaultValueSql: null, IsComputed: false),
         new("SeekerId", "bigint", IsNullable: false, DefaultValueSql: null, IsComputed: false),
         new("InitialPrice", "decimal(18,2)", IsNullable: false, DefaultValueSql: null, IsComputed: false),
@@ -30,6 +31,7 @@ public class SchemaRepairPlannerTests
 
     private static DatabaseColumnInfo[] MatchingDatabaseColumns() =>
     [
+        new("Id", "bigint", IsNullable: false, HasDefaultConstraint: false, IsComputed: false, IsKey: true, IsIdentity: true),
         new("PropertyId", "bigint", IsNullable: false, HasDefaultConstraint: false, IsComputed: false),
         new("SeekerId", "bigint", IsNullable: false, HasDefaultConstraint: false, IsComputed: false),
         new("InitialPrice", "decimal(18,2)", IsNullable: false, HasDefaultConstraint: false, IsComputed: false),
@@ -101,7 +103,8 @@ public class SchemaRepairPlannerTests
     public void RowVersionStoredAsVarbinary_IsRebuiltAsRowVersion()
     {
         var databaseColumns = MatchingDatabaseColumns();
-        databaseColumns[6] = new DatabaseColumnInfo("RowVersion", "varbinary(8)", IsNullable: false, HasDefaultConstraint: false, IsComputed: false);
+        var rowVersionIndex = Array.FindIndex(databaseColumns, c => c.Name == "RowVersion");
+        databaseColumns[rowVersionIndex] = new DatabaseColumnInfo("RowVersion", "varbinary(8)", IsNullable: false, HasDefaultConstraint: false, IsComputed: false);
 
         var operations = SchemaRepairPlanner.Plan("dbo", "Offers", OffersModelColumns, databaseColumns);
 
@@ -109,6 +112,41 @@ public class SchemaRepairPlannerTests
         Assert.Equal(SchemaRepairAction.RebuildRowVersionColumn, repair.Action);
         Assert.Contains("DROP COLUMN [RowVersion]", repair.Sql);
         Assert.Contains("ADD [RowVersion] rowversion NOT NULL", repair.Sql);
+    }
+
+    [Fact]
+    public void NullableModelColumnStoredNotNull_IsMadeNullable()
+    {
+        // CounterPrice is nullable in the model, so EF Core writes an explicit NULL. If the
+        // deployed column was created as NOT NULL, every INSERT fails with SQL Server 515.
+        var databaseColumns = MatchingDatabaseColumns();
+        var counterPriceIndex = Array.FindIndex(databaseColumns, c => c.Name == "CounterPrice");
+        databaseColumns[counterPriceIndex] = databaseColumns[counterPriceIndex] with { IsNullable = false };
+
+        var operations = SchemaRepairPlanner.Plan("dbo", "Offers", OffersModelColumns, databaseColumns);
+
+        var repair = Assert.Single(operations);
+        Assert.Equal(SchemaRepairAction.MakeNullableColumnNullable, repair.Action);
+        Assert.Equal("CounterPrice", repair.Column);
+        Assert.Contains("ALTER TABLE [dbo].[Offers] ALTER COLUMN [CounterPrice] decimal(18,2) NULL", repair.Sql);
+    }
+
+    [Fact]
+    public void KeyColumnWithoutIdentity_IsGivenSequenceDefault()
+    {
+        // EF Core omits store-generated key columns from INSERT and reads them back with
+        // OUTPUT INSERTED. Without IDENTITY the insert cannot produce a key (error 515).
+        var databaseColumns = MatchingDatabaseColumns();
+        var idIndex = Array.FindIndex(databaseColumns, c => c.Name == "Id");
+        databaseColumns[idIndex] = databaseColumns[idIndex] with { IsIdentity = false };
+
+        var operations = SchemaRepairPlanner.Plan("dbo", "Offers", OffersModelColumns, databaseColumns);
+
+        var repair = Assert.Single(operations);
+        Assert.Equal(SchemaRepairAction.MakeGeneratedKeyInsertable, repair.Action);
+        Assert.Equal("Id", repair.Column);
+        Assert.Contains("CREATE SEQUENCE [dbo].[Offers_Id_AutoRepair_Seq]", repair.Sql);
+        Assert.Contains("DEFAULT (NEXT VALUE FOR [dbo].[Offers_Id_AutoRepair_Seq]) FOR [Id]", repair.Sql);
     }
 
     [Theory]
