@@ -356,6 +356,7 @@ export const RegisterPage: React.FC = () => {
               <div>
                 <Input
                   label={t('auth.password')}
+                  placeholder={t('auth.passwordPlaceholder')}
                   isPassword
                   showPasswordLabel={t('auth.showPassword')}
                   hidePasswordLabel={t('auth.hidePassword')}
@@ -404,6 +405,7 @@ export const RegisterPage: React.FC = () => {
               {/* Confirm Password */}
               <Input
                 label={t('auth.confirmPassword')}
+                placeholder={t('auth.confirmPasswordPlaceholder')}
                 isPassword
                 showPasswordLabel={t('auth.showConfirmPassword')}
                 hidePasswordLabel={t('auth.hideConfirmPassword')}
