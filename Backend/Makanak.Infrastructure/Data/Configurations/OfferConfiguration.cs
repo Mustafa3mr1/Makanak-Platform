@@ -33,6 +33,11 @@ public sealed class OfferConfiguration : IEntityTypeConfiguration<Offer>
         // NFR-03: RowVersion for optimistic concurrency
         builder.Property(o => o.RowVersion).IsRowVersion();
 
+        builder.Property(o => o.OwnerViewingSchedule).HasMaxLength(500);
+        builder.Property(o => o.HasFlexibleSchedule).HasDefaultValue(false).IsRequired();
+        builder.Property(o => o.OwnerContactInfo).HasMaxLength(200);
+        builder.Property(o => o.OwnerHandoffNote).HasMaxLength(1000);
+
         // ── Relationships ─────────────────────────────────────────────────────────
         builder.HasOne(o => o.Property)
                .WithMany(p => p.Offers)
