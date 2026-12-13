@@ -50,10 +50,10 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          # Enables Pages (source: GitHub Actions) on the first run if it is
-          # still disabled for the repository.
-          enablement: true
+        # NOTE: Pages must be enabled once for this repository
+        # (Settings -> Pages -> Build and deployment -> Source: GitHub Actions).
+        # GITHUB_TOKEN cannot create the Pages site itself: enabling it from the
+        # workflow fails with "Resource not accessible by integration".
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
