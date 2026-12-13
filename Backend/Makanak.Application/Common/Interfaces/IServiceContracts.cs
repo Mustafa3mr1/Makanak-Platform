@@ -50,7 +50,8 @@ public interface INegotiationService
 {
     Task<OfferDetailsDto> CreateInitialOfferAsync(CreateOfferRequestDto request, long seekerInternalId, CancellationToken cancellationToken = default);
     Task<OfferDetailsDto> CounterOfferAsync(Guid offerPublicId, CounterOfferRequestDto request, long actorInternalId, CancellationToken cancellationToken = default);
-    Task<OfferDetailsDto> AcceptOfferAsync(Guid offerPublicId, long actorInternalId, CancellationToken cancellationToken = default);
+    Task<OfferDetailsDto> AcceptOfferAsync(Guid offerPublicId, long actorInternalId, OfferHandoffRequestDto? handoff = null, CancellationToken cancellationToken = default);
+    Task<OfferDetailsDto> UpdateOfferHandoffAsync(Guid offerPublicId, OfferHandoffRequestDto request, long ownerInternalId, CancellationToken cancellationToken = default);
     Task<OfferDetailsDto> RejectOfferAsync(Guid offerPublicId, long actorInternalId, CancellationToken cancellationToken = default);
     Task<OfferDetailsDto> WithdrawOfferAsync(Guid offerPublicId, long seekerInternalId, string? rowVersion, CancellationToken cancellationToken = default);
     Task<OfferDetailsDto> GetOfferDetailsAsync(Guid offerPublicId, long callerInternalId, CancellationToken cancellationToken = default);

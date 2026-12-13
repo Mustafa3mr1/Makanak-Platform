@@ -119,6 +119,7 @@ public sealed class NegotiationService : INegotiationService
     public async Task<OfferDetailsDto> AcceptOfferAsync(
         Guid offerPublicId,
         long actorInternalId,
+        OfferHandoffRequestDto? handoff = null,
         CancellationToken cancellationToken = default)
     {
         var offer = await _unitOfWork.Offers.GetByPublicIdWithDetailsAsync(offerPublicId, cancellationToken);
@@ -149,8 +150,30 @@ public sealed class NegotiationService : INegotiationService
         // Atomic Unit of Work isolated transaction
         await _unitOfWork.ExecuteTransactionAsync(async () =>
         {
-            // 1. Mark target offer as Accepted
+            // 1. Mark target offer as Accepted and set handoff details
             offer.Accept();
+
+            var resolvedContact = isOwner && !string.IsNullOrWhiteSpace(handoff?.ContactInfo)
+                ? handoff.ContactInfo
+                : property.Owner.PhoneNumber;
+
+            if (isOwner)
+            {
+                offer.SetHandoffDetails(
+                    handoff?.ViewingSchedule,
+                    handoff?.HasFlexibleSchedule ?? false,
+                    resolvedContact,
+                    handoff?.HandoffNote);
+            }
+            else if (!string.IsNullOrWhiteSpace(resolvedContact))
+            {
+                offer.SetHandoffDetails(
+                    offer.OwnerViewingSchedule,
+                    offer.HasFlexibleSchedule,
+                    resolvedContact,
+                    offer.OwnerHandoffNote);
+            }
+
             _unitOfWork.Offers.Update(offer);
 
             // 2. Mark property as Sold atomically
@@ -190,6 +213,40 @@ public sealed class NegotiationService : INegotiationService
         }, cancellationToken);
 
         return await MapToOfferDetailsDtoAsync(offer, actorInternalId, cancellationToken);
+    }
+
+    public async Task<OfferDetailsDto> UpdateOfferHandoffAsync(
+        Guid offerPublicId,
+        OfferHandoffRequestDto request,
+        long ownerInternalId,
+        CancellationToken cancellationToken = default)
+    {
+        var offer = await _unitOfWork.Offers.GetByPublicIdWithDetailsAsync(offerPublicId, cancellationToken);
+        if (offer == null || offer.Property.IsDeleted)
+        {
+            throw new NotFoundException($"Offer '{offerPublicId}' was not found.");
+        }
+
+        // IDOR protection: only the property's owner can set/update handoff details
+        if (offer.Property.OwnerId != ownerInternalId)
+        {
+            throw new NotFoundException($"Offer '{offerPublicId}' was not found.");
+        }
+
+        var contactInfo = string.IsNullOrWhiteSpace(request.ContactInfo)
+            ? offer.Property.Owner.PhoneNumber
+            : request.ContactInfo;
+
+        offer.SetHandoffDetails(
+            request.ViewingSchedule,
+            request.HasFlexibleSchedule,
+            contactInfo,
+            request.HandoffNote);
+
+        _unitOfWork.Offers.Update(offer);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return await MapToOfferDetailsDtoAsync(offer, ownerInternalId, cancellationToken);
     }
 
     public async Task<OfferDetailsDto> RejectOfferAsync(
@@ -358,6 +415,8 @@ public sealed class NegotiationService : INegotiationService
         var primaryImage = offer.Property.Images.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
             ?? offer.Property.Images.Select(i => i.ImageUrl).FirstOrDefault();
 
+        bool showHandoff = offer.Status == OfferStatus.Accepted;
+
         return new OfferDetailsDto(
             PublicId: offer.PublicId,
             Property: new OfferPropertySummaryDto(
@@ -377,7 +436,11 @@ public sealed class NegotiationService : INegotiationService
             UpdatedAt: offer.UpdatedAt,
             AllowedActions: allowedActions,
             History: historyDtos,
-            RowVersion: Convert.ToBase64String(offer.RowVersion)
+            RowVersion: Convert.ToBase64String(offer.RowVersion),
+            OwnerViewingSchedule: showHandoff ? offer.OwnerViewingSchedule : null,
+            HasFlexibleSchedule: showHandoff ? offer.HasFlexibleSchedule : null,
+            OwnerContactInfo: showHandoff ? offer.OwnerContactInfo : null,
+            OwnerHandoffNote: showHandoff ? offer.OwnerHandoffNote : null
         );
     }
 }
