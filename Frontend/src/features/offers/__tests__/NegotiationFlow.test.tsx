@@ -26,6 +26,7 @@ vi.mock('../hooks/useOffers', () => ({
   useRejectOffer: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useWithdrawOffer: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCounterOffer: () => ({ mutateAsync: mockCounterMutateAsync, isPending: mockCounterState.isPending }),
+  useUpdateOfferHandoff: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 const renderWithProviders = (ui: React.ReactElement) => {

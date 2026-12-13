@@ -29,7 +29,19 @@ export type CreatePropertyRequestDto = Schemas['CreatePropertyRequestDto'];
 export type UpdatePropertyRequestDto = Schemas['UpdatePropertyRequestDto'];
 
 // Offer & Negotiation DTOs
-export type OfferDetailsDto = Schemas['OfferDetailsDto'];
+export interface OfferHandoffRequestDto {
+  viewingSchedule?: string | null;
+  hasFlexibleSchedule: boolean;
+  contactInfo?: string | null;
+  handoffNote?: string | null;
+}
+
+export type OfferDetailsDto = Schemas['OfferDetailsDto'] & {
+  ownerViewingSchedule?: string | null;
+  hasFlexibleSchedule?: boolean | null;
+  ownerContactInfo?: string | null;
+  ownerHandoffNote?: string | null;
+};
 export type OfferListItemDto = Schemas['OfferListItemDto'];
 export type OfferListItemDtoPagedResult = Schemas['OfferListItemDtoPagedResult'];
 export type NegotiationHistoryItemDto = Schemas['NegotiationHistoryItemDto'];
