@@ -160,11 +160,13 @@ export const Sidebar: React.FC = () => {
 
       {/* Brand */}
       <div
-        className={`relative flex shrink-0 items-center border-b border-white/10 py-7 ${
-          isCollapsed ? 'justify-center px-3' : 'px-6'
+        className={`relative flex shrink-0 border-b border-white/10 ${
+          isCollapsed
+            ? 'flex-col items-center gap-3 px-3 py-5'
+            : 'flex-row items-center justify-between gap-2 px-5 py-6'
         }`}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-lg shadow-blue-900/40">
             <Building2 size={24} strokeWidth={2.2} />
           </div>
@@ -180,6 +182,23 @@ export const Sidebar: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Desktop Collapse / Expand Toggle */}
+        <button
+          type="button"
+          onClick={() => setIsCollapsed((previous) => !previous)}
+          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className={`hidden shrink-0 items-center justify-center border border-white/10 bg-[#1C3454] text-slate-300 shadow-lg transition hover:bg-blue-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 md:flex ${
+            isCollapsed ? 'h-9 w-9 rounded-xl' : 'h-8 w-8 rounded-lg'
+          }`}
+        >
+          {isCollapsed ? (
+            isRTL ? <ChevronLeft size={17} /> : <ChevronRight size={17} />
+          ) : (
+            isRTL ? <ChevronRight size={17} /> : <ChevronLeft size={17} />
+          )}
+        </button>
       </div>
 
       {/* User Role */}
@@ -319,9 +338,7 @@ export const Sidebar: React.FC = () => {
         onClick={() => setIsMobileOpen(true)}
         aria-label="Open navigation menu"
         aria-expanded={isMobileOpen}
-        className={`fixed top-4 z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-lg transition-colors hover:bg-slate-50 md:hidden ${
-          isRTL ? 'right-4' : 'left-4'
-        }`}
+        className="fixed start-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-lg transition-colors hover:bg-slate-50 md:hidden"
       >
         <Menu size={22} />
       </button>
@@ -339,9 +356,7 @@ export const Sidebar: React.FC = () => {
       {/* Mobile Sidebar */}
       <aside
         dir={isRTL ? 'rtl' : 'ltr'}
-        className={`fixed inset-y-0 z-50 flex h-[100dvh] w-72 max-w-[85vw] flex-col overflow-hidden bg-[#101F36] text-white shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${
-          isRTL ? 'right-0' : 'left-0'
-        } ${
+        className={`fixed inset-y-0 start-0 z-50 flex h-[100dvh] w-72 max-w-[85vw] flex-col overflow-hidden bg-[#101F36] text-white shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${
           isMobileOpen
             ? 'translate-x-0'
             : isRTL
@@ -353,8 +368,7 @@ export const Sidebar: React.FC = () => {
           type="button"
           onClick={closeMobileSidebar}
           aria-label="Close sidebar"
-          className="absolute top-4 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-slate-300 transition hover:bg-white/20 hover:text-white"
-          style={isRTL ? { left: 16 } : { right: 16 }}
+          className="absolute end-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-slate-300 transition hover:bg-white/20 hover:text-white"
         >
           <X size={19} />
         </button>
@@ -370,23 +384,6 @@ export const Sidebar: React.FC = () => {
         }`}
       >
         {sidebarContent}
-
-        {/* Collapse / Expand Button */}
-        <button
-          type="button"
-          onClick={() => setIsCollapsed((previous) => !previous)}
-          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={`absolute top-5 z-20 hidden h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-[#1C3454] text-slate-300 shadow-lg transition hover:bg-blue-600 hover:text-white md:flex ${
-            isRTL ? 'left-3' : 'right-3'
-          }`}
-        >
-          {isCollapsed ? (
-            isRTL ? <ChevronLeft size={17} /> : <ChevronRight size={17} />
-          ) : (
-            isRTL ? <ChevronRight size={17} /> : <ChevronLeft size={17} />
-          )}
-        </button>
       </aside>
     </>
   );
