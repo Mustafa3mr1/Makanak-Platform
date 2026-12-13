@@ -258,7 +258,6 @@ export const LoginPage: React.FC = () => {
                 <Input
                   label={t('auth.password')}
                   type="password"
-                  placeholder={t('auth.passwordPlaceholder')}
                   autoComplete="current-password"
                   leftIcon={<Lock className="h-4 w-4 text-slate-400" />}
                   error={errors.password?.message}
