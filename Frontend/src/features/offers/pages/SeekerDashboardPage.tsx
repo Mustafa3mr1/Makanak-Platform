@@ -1,24 +1,34 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { Clock, CheckCircle2, MessageSquare, AlertCircle, ArrowRight } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { dashboardApi } from '@/features/dashboard/api/dashboardApi';
 import { useMyOffers } from '../hooks/useOffers';
 import { OfferCard } from '../components/OfferCard';
 
 export const SeekerDashboardPage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { user } = useAuthStore();
+
+  const { data: stats } = useQuery({
+    queryKey: ['dashboard', 'seeker'],
+    queryFn: () => dashboardApi.getSeekerDashboard(),
+  });
+
   const { data, isLoading, isError, refetch } = useMyOffers(1, 5);
 
   const items = data?.items || [];
-  const pendingCount = items.filter((o) => o.status === 'Pending').length;
-  const counteredCount = items.filter((o) => o.status === 'Countered').length;
-  const acceptedCount = items.filter((o) => o.status === 'Accepted').length;
+  const totalCount = stats?.totalOffers ?? data?.totalCount ?? items.length;
+  const pendingCount = stats?.pending ?? items.filter((o) => o.status === 'Pending').length;
+  const counteredCount = stats?.countered ?? items.filter((o) => o.status === 'Countered').length;
+  const acceptedCount = stats?.accepted ?? items.filter((o) => o.status === 'Accepted').length;
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto px-4 py-8">
@@ -29,10 +39,12 @@ export const SeekerDashboardPage: React.FC = () => {
             {t('dashboard.seekerWelcome')}
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold mt-1">
-            {user?.fullName ? `Welcome, ${user.fullName}` : t('dashboard.seekerWelcome')}
+            {user?.fullName
+              ? t('dashboard.welcomeUser', { name: user.fullName })
+              : t('dashboard.seekerWelcome')}
           </h1>
           <p className="text-xs sm:text-sm text-blue-100 mt-1 max-w-md">
-            Track your property offers, respond to owner counter-offers, and close direct real-estate deals.
+            {t('dashboard.seekerSubtitle')}
           </p>
         </div>
         <Link to="/properties">
@@ -53,7 +65,7 @@ export const SeekerDashboardPage: React.FC = () => {
               {t('dashboard.totalOffers')}
             </span>
             <span className="text-xl font-bold text-text-primary">
-              {data?.totalCount ?? items.length}
+              {totalCount}
             </span>
           </div>
         </Card>
@@ -137,10 +149,10 @@ export const SeekerDashboardPage: React.FC = () => {
         {/* Empty State */}
         {!isLoading && !isError && items.length === 0 && (
           <EmptyState
-            title="No Active Offers"
-            description="You have not submitted any property offers yet. Start browsing to find your ideal home."
+            title={t('dashboard.noActiveOffersTitle')}
+            description={t('negotiation.noOffersAllDesc')}
             actionLabel={t('home.ctaBrowse')}
-            onAction={() => (window.location.href = '/properties')}
+            onAction={() => navigate('/properties')}
           />
         )}
 

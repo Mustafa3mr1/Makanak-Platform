@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { MapPin, Calendar, ArrowRight, User } from 'lucide-react';
 import type { OfferListItemDto } from '@/shared/api/types';
 import { Card } from '@/shared/ui/Card';
+import { Badge } from '@/shared/ui/Badge';
 import { formatEgp, formatDate } from '@/shared/lib/formatters';
+import { getPropertyStatusBadge } from '@/features/properties/utils';
 import { computeLatestOfferPrice } from '../rules/negotiationEngine';
 import { OfferStatusBadge } from './OfferStatusBadge';
 import { getImageUrl } from '@/shared/api/env';
@@ -30,6 +32,10 @@ export const OfferCard: React.FC<OfferCardProps> = ({
     current: offer.roundNumber ?? 1,
     max: 2,
   });
+  const propertyStatusBadge =
+    offer.property?.status === 'Sold'
+      ? getPropertyStatusBadge(offer.property.status, offer.property.listingType, t)
+      : null;
 
   return (
     <Card hoverable className={`p-4 sm:p-5 border border-line bg-surface flex flex-col md:flex-row gap-4 sm:gap-5 justify-between items-start md:items-center ${className}`}>
@@ -54,6 +60,11 @@ export const OfferCard: React.FC<OfferCardProps> = ({
             <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-text-secondary border border-line">
               {roundText}
             </span>
+            {propertyStatusBadge && (
+              <Badge variant={propertyStatusBadge.variant} size="sm">
+                {propertyStatusBadge.label}
+              </Badge>
+            )}
           </div>
 
           {/* Property Title */}
@@ -65,7 +76,9 @@ export const OfferCard: React.FC<OfferCardProps> = ({
           {offer.property?.city && (
             <div className="flex items-center gap-1.5 text-xs text-text-secondary">
               <MapPin className="w-3.5 h-3.5 text-text-muted shrink-0" />
-              <span className="truncate">{offer.property.city}</span>
+              <span className="truncate">
+                {t(`cities.${offer.property.city}`, offer.property.city)}
+              </span>
             </div>
           )}
 
@@ -88,6 +101,11 @@ export const OfferCard: React.FC<OfferCardProps> = ({
           <span className="text-lg sm:text-xl font-extrabold text-primary">
             {formatEgp(displayPrice, i18n.language)}
           </span>
+          {offer.myOfferPrice != null && offer.myOfferPrice !== displayPrice && (
+            <span className="text-[11px] text-text-muted block">
+              {t('negotiation.initialOffer')}: {formatEgp(offer.myOfferPrice, i18n.language)}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -100,7 +118,7 @@ export const OfferCard: React.FC<OfferCardProps> = ({
             to={`${detailsBaseUrl}/${offer.publicId}`}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary-soft text-primary-dark font-semibold text-xs hover:bg-primary hover:text-white transition-colors"
           >
-            <span>{t('common.confirm')}</span>
+            <span>{t('negotiation.viewDetails')}</span>
             <ArrowRight className="w-3.5 h-3.5 rtl-mirror" />
           </Link>
         </div>
