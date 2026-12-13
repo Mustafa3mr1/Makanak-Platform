@@ -27,7 +27,6 @@ import { useToast } from '@/shared/ui/ToastContext';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/authApi';
 import { RolePicker } from '../components/RolePicker';
-import { AuthFooter } from '../components/AuthFooter';
 
 // Mirrors the server rules in
 // Backend/Makanak.Infrastructure/DependencyInjection.cs:28-37:
@@ -461,15 +460,6 @@ export const RegisterPage: React.FC = () => {
               </p>
             </div>
           </Card>
-
-          {/* Footer */}
-          <div className="mt-6">
-            <AuthFooter />
-          </div>
-
-          <p className="mt-6 text-center text-xs text-slate-400">
-            © {new Date().getFullYear()} Makanak. All rights reserved.
-          </p>
         </section>
       </div>
     </main>
