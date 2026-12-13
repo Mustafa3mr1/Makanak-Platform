@@ -321,6 +321,7 @@
     "page": "Page {{current}} of {{total}}",
     "previous": "Previous",
     "next": "Next",
-    "reset": "Reset"
+    "reset": "Reset",
+    "copyright": "© {{year}} Makanak (مكانك) Real-Estate Marketplace. All rights reserved."
   }
 }
