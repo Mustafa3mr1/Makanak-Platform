@@ -156,6 +156,7 @@
     "townhouse": "Townhouse",
     "mapView": "Map View",
     "gridView": "Grid View",
+    "viewDetails": "View Details",
     "ownerSubtitle": "Manage your real-estate listings, update details, and track performance.",
     "noOwnerPropertiesTitle": "No Properties Listed Yet",
     "noOwnerPropertiesDesc": "You have not published any property listings. Create your first listing to start receiving buyer offers.",
