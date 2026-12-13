@@ -1,5 +1,5 @@
 import React from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Link } from 'react-router-dom';
 import { PublicLayout, DashboardLayout } from '@/shared/ui/Layout/AppShell';
 import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute';
 import { GuestRoute } from '@/features/auth/components/GuestRoute';
@@ -25,6 +25,10 @@ import { AdminLogsPage } from '@/features/admin/pages/AdminLogsPage';
 const withRole = (allowedRoles: ('Owner' | 'Seeker' | 'Admin')[], element: React.ReactNode) => (
   <ProtectedRoute allowedRoles={allowedRoles}>{element}</ProtectedRoute>
 );
+
+// Vite's BASE_URL already ends with a slash ("/" in dev, "/Makanak-Platform/" in
+// the GitHub Pages build). React Router expects a basename without trailing slash.
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 export const router = createBrowserRouter([
   {
@@ -70,10 +74,10 @@ export const router = createBrowserRouter([
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
         <h1 className="text-6xl font-black text-slate-300 mb-2">404</h1>
         <p className="text-lg font-bold text-slate-800 mb-4">Page Not Found</p>
-        <a href="/" className="text-sm font-semibold text-primary hover:underline">
+        <Link to="/" className="text-sm font-semibold text-primary hover:underline">
           Return to Home
-        </a>
+        </Link>
       </div>
     ),
   },
-]);
+], { basename: routerBasename });

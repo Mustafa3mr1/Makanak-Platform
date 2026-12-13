@@ -5,6 +5,11 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import enCommon from '../../../public/locales/en/common.json';
 import arCommon from '../../../public/locales/ar/common.json';
 
+// Translations are bundled at build time (no i18next-http-backend, no runtime
+// loadPath), so they are served from the JS bundle itself. This keeps i18n
+// independent of Vite's `base`: nothing is fetched from a hardcoded
+// "/locales/..." URL that would break under /Makanak-Platform/ on GitHub Pages.
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
