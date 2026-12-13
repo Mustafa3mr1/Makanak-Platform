@@ -55,7 +55,6 @@
     "email": "Email Address",
     "emailPlaceholder": "name@example.com",
     "password": "Password",
-    "passwordPlaceholder": "Minimum 6 characters",
     "phone": "Phone Number",
     "phonePlaceholder": "+20 100 123 4567",
     "selectRole": "I want to",
