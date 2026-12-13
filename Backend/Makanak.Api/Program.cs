@@ -169,7 +169,7 @@ if (enableSwagger)
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Makanak API v1");
-        c.RoutePrefix = string.Empty; // Swagger UI served at app root
+        c.RoutePrefix = "swagger"; // Swagger UI served at /swagger so SPA is served at /
     });
 }
 
@@ -228,6 +228,7 @@ if (string.IsNullOrWhiteSpace(app.Environment.WebRootPath))
 Directory.CreateDirectory(Path.Combine(webRootPath, "uploads"));
 
 app.UseHttpsRedirection();
+app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseCors("Frontend");
 
@@ -235,6 +236,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapFallbackToFile("index.html");
 
 app.Run();
 
