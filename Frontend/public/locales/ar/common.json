@@ -160,6 +160,7 @@
     "updateSuccess": "تم تحديث بيانات العقار بنجاح.",
     "listingTitle": "عنوان الإعلان",
     "listingTitlePlaceholder": "مثال: شقة واسعة 3 غرف نوم في القاهرة الجديدة",
+    "selectCity": "اختر مدينة",
     "cityGovernorate": "المدينة / المحافظة",
     "coordinatesOptional": "الإحداثيات الجغرافية (اختياري لتحديد الموقع على الخريطة)",
     "latitudePlaceholder": "خط العرض (مثال: 30.0131)",

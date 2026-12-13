@@ -160,6 +160,7 @@
     "updateSuccess": "Property listing updated.",
     "listingTitle": "Listing Title",
     "listingTitlePlaceholder": "e.g. Spacious 3-Bedroom Apartment in New Cairo",
+    "selectCity": "Select a city",
     "cityGovernorate": "City / Governorate",
     "coordinatesOptional": "Geographic Coordinates (Optional for Map Pin)",
     "latitudePlaceholder": "Latitude (e.g. 30.0131)",
