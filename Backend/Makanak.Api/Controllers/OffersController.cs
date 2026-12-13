@@ -94,6 +94,7 @@ public class OffersController : ControllerBase
     /// Creates an initial offer on an available property.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "Seeker")]
     [ProducesResponseType(typeof(OfferDetailsDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
