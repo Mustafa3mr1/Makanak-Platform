@@ -23,17 +23,20 @@ public class OffersController : ControllerBase
     private readonly ICurrentUserService _currentUserService;
     private readonly IValidator<CreateOfferRequestDto> _createOfferValidator;
     private readonly IValidator<CounterOfferRequestDto> _counterOfferValidator;
+    private readonly IValidator<OfferHandoffRequestDto> _handoffValidator;
 
     public OffersController(
         INegotiationService negotiationService,
         ICurrentUserService currentUserService,
         IValidator<CreateOfferRequestDto> createOfferValidator,
-        IValidator<CounterOfferRequestDto> counterOfferValidator)
+        IValidator<CounterOfferRequestDto> counterOfferValidator,
+        IValidator<OfferHandoffRequestDto> handoffValidator)
     {
         _negotiationService = negotiationService;
         _currentUserService = currentUserService;
         _createOfferValidator = createOfferValidator;
         _counterOfferValidator = counterOfferValidator;
+        _handoffValidator = handoffValidator;
     }
 
     /// <summary>
@@ -142,6 +145,7 @@ public class OffersController : ControllerBase
     /// Atomically marks property as Sold and bulk-rejects competing offers.
     /// </summary>
     [HttpPut("{publicId:guid}/accept")]
+    [HttpPost("{publicId:guid}/accept")]
     [ProducesResponseType(typeof(OfferDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -149,11 +153,47 @@ public class OffersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> AcceptOffer(
         [FromRoute] Guid publicId,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] OfferHandoffRequestDto? request,
         CancellationToken cancellationToken)
     {
+        if (request is not null)
+        {
+            var validation = await _handoffValidator.ValidateAsync(request, cancellationToken);
+            if (!validation.IsValid)
+            {
+                throw new ValidationException(validation.Errors);
+            }
+        }
+
         var actorInternalId = _currentUserService.GetCurrentUserId();
-        var acceptedOffer = await _negotiationService.AcceptOfferAsync(publicId, actorInternalId, cancellationToken);
+        var acceptedOffer = await _negotiationService.AcceptOfferAsync(publicId, actorInternalId, request, cancellationToken);
         return Ok(acceptedOffer);
+    }
+
+    /// <summary>
+    /// Allows the Offer's Owner to set or update viewing schedule and contact handoff details
+    /// after an offer is Accepted (e.g., when the Seeker accepted a Round 2 counter-offer).
+    /// </summary>
+    [HttpPut("{publicId:guid}/handoff")]
+    [Authorize(Roles = "Owner")]
+    [ProducesResponseType(typeof(OfferDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateOfferHandoff(
+        [FromRoute] Guid publicId,
+        [FromBody] OfferHandoffRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var validation = await _handoffValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+        {
+            throw new ValidationException(validation.Errors);
+        }
+
+        var ownerInternalId = _currentUserService.GetCurrentUserId();
+        var updatedOffer = await _negotiationService.UpdateOfferHandoffAsync(publicId, request, ownerInternalId, cancellationToken);
+        return Ok(updatedOffer);
     }
 
     /// <summary>

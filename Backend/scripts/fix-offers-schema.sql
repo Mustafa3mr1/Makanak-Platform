@@ -32,7 +32,8 @@ SET NOCOUNT ON;
 DECLARE @mappedColumns TABLE (name sysname PRIMARY KEY);
 INSERT INTO @mappedColumns (name) VALUES
     ('Id'), ('PropertyId'), ('SeekerId'), ('InitialPrice'), ('CounterPrice'),
-    ('Status'), ('RoundNumber'), ('RowVersion'), ('PublicId'), ('CreatedAt'), ('UpdatedAt');
+    ('Status'), ('RoundNumber'), ('RowVersion'), ('PublicId'), ('CreatedAt'), ('UpdatedAt'),
+    ('OwnerViewingSchedule'), ('HasFlexibleSchedule'), ('OwnerContactInfo'), ('OwnerHandoffNote');
 
 SELECT  c.column_id,
         c.name,
