@@ -30,6 +30,18 @@ public class Offer : BaseEntity
     /// <summary>Concurrency token for optimistic locking (NFR-03).</summary>
     public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
 
+    /// <summary>Owner's preferred viewing schedule after offer acceptance (nullable).</summary>
+    public string? OwnerViewingSchedule { get; private set; }
+
+    /// <summary>True when owner prefers direct coordination without fixed time slots.</summary>
+    public bool HasFlexibleSchedule { get; private set; }
+
+    /// <summary>Owner's direct contact info (phone/WhatsApp) shared upon acceptance.</summary>
+    public string? OwnerContactInfo { get; private set; }
+
+    /// <summary>Optional owner note for viewing or contract signing.</summary>
+    public string? OwnerHandoffNote { get; private set; }
+
     // Navigation Properties
     public virtual Property Property { get; private set; } = null!;
     public virtual ApplicationUser Seeker { get; private set; } = null!;
@@ -82,6 +94,24 @@ public class Offer : BaseEntity
                 $"Cannot accept offer with status '{Status}'. Only Pending or Countered offers can be accepted.");
 
         Status = OfferStatus.Accepted;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>Sets or updates owner viewing schedule and contact handoff details on an Accepted offer.</summary>
+    public void SetHandoffDetails(
+        string? viewingSchedule,
+        bool hasFlexibleSchedule,
+        string? contactInfo,
+        string? handoffNote)
+    {
+        if (Status != OfferStatus.Accepted)
+            throw new InvalidOfferOperationException(
+                $"Cannot set handoff details for an offer with status '{Status}'. Offer must be Accepted.");
+
+        OwnerViewingSchedule = string.IsNullOrWhiteSpace(viewingSchedule) ? null : viewingSchedule.Trim();
+        HasFlexibleSchedule = hasFlexibleSchedule;
+        OwnerContactInfo = string.IsNullOrWhiteSpace(contactInfo) ? null : contactInfo.Trim();
+        OwnerHandoffNote = string.IsNullOrWhiteSpace(handoffNote) ? null : handoffNote.Trim();
         UpdatedAt = DateTime.UtcNow;
     }
 

@@ -49,7 +49,18 @@ public record OfferDetailsDto(
     DateTime? UpdatedAt,
     IReadOnlyList<string> AllowedActions,
     IReadOnlyList<NegotiationHistoryItemDto> History,
-    string RowVersion
+    string RowVersion,
+    string? OwnerViewingSchedule = null,
+    bool? HasFlexibleSchedule = null,
+    string? OwnerContactInfo = null,
+    string? OwnerHandoffNote = null
+);
+
+public record OfferHandoffRequestDto(
+    string? ViewingSchedule = null,
+    bool HasFlexibleSchedule = false,
+    string? ContactInfo = null,
+    string? HandoffNote = null
 );
 
 public record CreateOfferRequestDto(
