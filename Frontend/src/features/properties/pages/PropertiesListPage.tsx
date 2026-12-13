@@ -7,7 +7,7 @@ import { Pagination } from '@/shared/ui/Pagination';
 import { Button } from '@/shared/ui/Button';
 import { PropertyCard } from '../components/PropertyCard';
 import { PropertyFilters } from '../components/PropertyFilters';
-import { PropertyMap } from '../components/PropertyMap';
+import { PropertiesMapView } from '../components/PropertiesMapView';
 import { useProperties } from '../hooks/useProperties';
 import { usePropertyFilters } from '../hooks/usePropertyFilters';
 
@@ -22,9 +22,6 @@ export const PropertiesListPage: React.FC = () => {
   const totalCount = data?.totalCount || 0;
   const totalPages = data?.totalPages || 1;
   const currentPage = filters.Page || 1;
-
-  // Find first property with coordinates for map view
-  const pinnedProperty = items.find((p) => p.latitude != null && p.longitude != null);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
@@ -112,12 +109,7 @@ export const PropertiesListPage: React.FC = () => {
           {viewMode === 'map' ? (
             /* Map View */
             <div className="space-y-6">
-              <PropertyMap
-                latitude={pinnedProperty?.latitude ?? 30.0444}
-                longitude={pinnedProperty?.longitude ?? 31.2357}
-                title={pinnedProperty?.title || 'Properties in Egypt'}
-                address={pinnedProperty?.city || 'Cairo, Egypt'}
-              />
+              <PropertiesMapView properties={items} />
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {items.map((property) => (
                   <PropertyCard key={property.publicId} property={property} />
