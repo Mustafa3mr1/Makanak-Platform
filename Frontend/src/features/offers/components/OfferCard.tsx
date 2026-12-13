@@ -65,6 +65,11 @@ export const OfferCard: React.FC<OfferCardProps> = ({
                 {propertyStatusBadge.label}
               </Badge>
             )}
+            {offer.status === 'Accepted' && (
+              <Badge variant="success" size="sm">
+                {t('handoff.readyIndicator')}
+              </Badge>
+            )}
           </div>
 
           {/* Property Title */}

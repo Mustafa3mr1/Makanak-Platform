@@ -20,11 +20,13 @@ import { formatEgp } from '@/shared/lib/formatters';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { getPropertyStatusBadge } from '@/features/properties/utils';
 
+import type { OfferHandoffRequestDto } from '@/shared/api/types';
 import {
   useOffer,
   useAcceptOffer,
   useRejectOffer,
   useWithdrawOffer,
+  useUpdateOfferHandoff,
 } from '../hooks/useOffers';
 
 import {
@@ -36,6 +38,8 @@ import { OfferStatusBadge } from '../components/OfferStatusBadge';
 import { NegotiationTimeline } from '../components/NegotiationTimeline';
 import { NegotiationActionModal } from '../components/NegotiationActionModal';
 import { CounterOfferModal } from '../components/CounterOfferModal';
+import { OwnerHandoffModal } from '../components/OwnerHandoffModal';
+import { SeekerHandoffCard } from '../components/SeekerHandoffCard';
 
 export const OfferDetailsPage: React.FC = () => {
   const { publicId } = useParams<{ publicId: string }>();
@@ -55,9 +59,12 @@ export const OfferDetailsPage: React.FC = () => {
   const acceptMutation = useAcceptOffer();
   const rejectMutation = useRejectOffer();
   const withdrawMutation = useWithdrawOffer();
+  const updateHandoffMutation = useUpdateOfferHandoff();
 
   const [confirmAction, setConfirmAction] = useState<'accept' | 'reject' | null>(null);
   const [isCounterOpen, setIsCounterOpen] = useState(false);
+  const [isOwnerAcceptOpen, setIsOwnerAcceptOpen] = useState(false);
+  const [isHandoffEditOpen, setIsHandoffEditOpen] = useState(false);
   const actionSubmittingRef = useRef(false);
 
   if (isLoading) {
@@ -126,7 +133,51 @@ export const OfferDetailsPage: React.FC = () => {
     user?.userType === 'Seeker' && offer.status === 'Pending';
 
   const isActionPending =
-    acceptMutation.isPending || rejectMutation.isPending || withdrawMutation.isPending;
+    acceptMutation.isPending ||
+    rejectMutation.isPending ||
+    withdrawMutation.isPending ||
+    updateHandoffMutation.isPending;
+
+  const handleApiError = (err: unknown) => {
+    const apiErr = err as { isConcurrencyConflict?: boolean; status?: number; detail?: string };
+    if (apiErr?.isConcurrencyConflict || apiErr?.status === 409) {
+      showError(t('common.concurrencyError'));
+    } else {
+      showError(apiErr?.detail || t('common.errorOccurred'));
+    }
+    refetch();
+  };
+
+  const handleOwnerAcceptHandoff = async (dto: OfferHandoffRequestDto) => {
+    if (!publicId || actionSubmittingRef.current || isActionPending) return;
+    try {
+      actionSubmittingRef.current = true;
+      await acceptMutation.mutateAsync({ publicId, handoff: dto });
+      success(t('common.success'), t('negotiation.acceptSuccess'));
+      setIsOwnerAcceptOpen(false);
+      refetch();
+    } catch (err) {
+      handleApiError(err);
+      setIsOwnerAcceptOpen(false);
+    } finally {
+      actionSubmittingRef.current = false;
+    }
+  };
+
+  const handleUpdateHandoff = async (dto: OfferHandoffRequestDto) => {
+    if (!publicId || actionSubmittingRef.current || isActionPending) return;
+    try {
+      actionSubmittingRef.current = true;
+      await updateHandoffMutation.mutateAsync({ publicId, dto });
+      success(t('common.success'), t('handoff.updateSuccess'));
+      setIsHandoffEditOpen(false);
+      refetch();
+    } catch (err) {
+      handleApiError(err);
+    } finally {
+      actionSubmittingRef.current = false;
+    }
+  };
 
   const handleConfirmAction = async () => {
     if (!publicId || !confirmAction || actionSubmittingRef.current || isActionPending) {
@@ -376,7 +427,7 @@ export const OfferDetailsPage: React.FC = () => {
                   <Button
                     variant="primary"
                     size="md"
-                    onClick={() => setConfirmAction('accept')}
+                    onClick={() => (isOwner ? setIsOwnerAcceptOpen(true) : setConfirmAction('accept'))}
                   >
                     {t('negotiation.accept')}
                   </Button>
@@ -385,6 +436,13 @@ export const OfferDetailsPage: React.FC = () => {
             </div>
           )}
         </Card>
+
+        {/* Accepted Offer Viewing & Contact Handoff Card */}
+        <SeekerHandoffCard
+          offer={offer}
+          isOwner={isOwner}
+          onEditHandoff={() => setIsHandoffEditOpen(true)}
+        />
 
         {/* Negotiation History */}
         <section className="space-y-4">
@@ -425,6 +483,33 @@ export const OfferDetailsPage: React.FC = () => {
           roundNumber={offer.roundNumber}
           offerStatus={offer.status}
           onSuccess={() => refetch()}
+        />
+
+        {/* Owner Accept & Viewing Handoff Modal */}
+        <OwnerHandoffModal
+          isOpen={isOwnerAcceptOpen}
+          onClose={() => setIsOwnerAcceptOpen(false)}
+          mode="accept"
+          onSubmit={handleOwnerAcceptHandoff}
+          isSubmitting={acceptMutation.isPending}
+          latestPrice={latestPrice}
+          defaultPhone={user?.phoneNumber}
+        />
+
+        {/* Owner Edit Viewing Handoff Modal (after Round 2 Acceptance) */}
+        <OwnerHandoffModal
+          isOpen={isHandoffEditOpen}
+          onClose={() => setIsHandoffEditOpen(false)}
+          mode="edit"
+          onSubmit={handleUpdateHandoff}
+          isSubmitting={updateHandoffMutation.isPending}
+          defaultPhone={user?.phoneNumber}
+          initialValues={{
+            hasFlexibleSchedule: offer.hasFlexibleSchedule ?? false,
+            viewingSchedule: offer.ownerViewingSchedule ?? '',
+            contactInfo: offer.ownerContactInfo ?? user?.phoneNumber ?? '',
+            handoffNote: offer.ownerHandoffNote ?? '',
+          }}
         />
       </div>
     </main>

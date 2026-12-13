@@ -4,6 +4,7 @@ import type {
   CreateOfferRequestDto,
   CounterOfferRequestDto,
   OfferDetailsDto,
+  OfferHandoffRequestDto,
   OfferListItemDto,
   OfferListItemDtoPagedResult,
   OfferStatus,
@@ -22,7 +23,8 @@ export interface OffersApi {
     propertyPublicId?: string
   ): Promise<OfferListItemDtoPagedResult>;
   counter(publicId: string, dto: CounterOfferRequestDto): Promise<OfferDetailsDto>;
-  accept(publicId: string): Promise<OfferDetailsDto>;
+  accept(publicId: string, dto?: OfferHandoffRequestDto): Promise<OfferDetailsDto>;
+  updateHandoff(publicId: string, dto: OfferHandoffRequestDto): Promise<OfferDetailsDto>;
   reject(publicId: string): Promise<OfferDetailsDto>;
   withdraw(publicId: string, rowVersion?: string): Promise<OfferDetailsDto>;
 }
@@ -90,8 +92,13 @@ export const httpOffersApi: OffersApi = {
     return response.data;
   },
 
-  async accept(publicId) {
-    const response = await apiClient.put<OfferDetailsDto>(`/api/Offers/${publicId}/accept`);
+  async accept(publicId, dto) {
+    const response = await apiClient.put<OfferDetailsDto>(`/api/Offers/${publicId}/accept`, dto ?? {});
+    return response.data;
+  },
+
+  async updateHandoff(publicId, dto) {
+    const response = await apiClient.put<OfferDetailsDto>(`/api/Offers/${publicId}/handoff`, dto);
     return response.data;
   },
 
@@ -227,7 +234,7 @@ export const mockOffersApi: OffersApi = {
     return JSON.parse(JSON.stringify(offer));
   },
 
-  async accept(publicId) {
+  async accept(publicId, dto) {
     const offer = MOCK_OFFERS.find((o) => o.publicId === publicId);
     if (!offer) throw new Error(`Offer not found: ${publicId}`);
     if (offer.property?.status === 'Sold' || (offer.status !== 'Pending' && offer.status !== 'Countered')) {
@@ -238,6 +245,12 @@ export const mockOffersApi: OffersApi = {
     offer.status = 'Accepted';
     offer.updatedAt = now;
     offer.allowedActions = [];
+    if (dto) {
+      offer.ownerViewingSchedule = dto.viewingSchedule ?? null;
+      offer.hasFlexibleSchedule = dto.hasFlexibleSchedule;
+      offer.ownerContactInfo = dto.contactInfo ?? null;
+      offer.ownerHandoffNote = dto.handoffNote ?? null;
+    }
     offer.history = offer.history || [];
     offer.history.push({
       actorFullName: 'Current User',
@@ -284,6 +297,21 @@ export const mockOffersApi: OffersApi = {
       });
     }
 
+    syncMockListItems(offer);
+    return JSON.parse(JSON.stringify(offer));
+  },
+
+  async updateHandoff(publicId, dto) {
+    const offer = MOCK_OFFERS.find((o) => o.publicId === publicId);
+    if (!offer) throw new Error(`Offer not found: ${publicId}`);
+    if (offer.status !== 'Accepted') {
+      throw new ApiError(400, 'invalid_offer_operation', 'Offer must be Accepted to update handoff details.');
+    }
+    offer.ownerViewingSchedule = dto.viewingSchedule ?? null;
+    offer.hasFlexibleSchedule = dto.hasFlexibleSchedule;
+    offer.ownerContactInfo = dto.contactInfo ?? null;
+    offer.ownerHandoffNote = dto.handoffNote ?? null;
+    offer.updatedAt = new Date().toISOString();
     syncMockListItems(offer);
     return JSON.parse(JSON.stringify(offer));
   },
