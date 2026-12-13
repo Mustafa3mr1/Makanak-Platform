@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { useTranslation } from 'react-i18next';
 import { MapPin } from 'lucide-react';
 import { formatEgp } from '@/shared/lib/formatters';
+import { defaultMarkerIcon } from '../utils/mapHelpers';
 
 export interface PropertyMapProps {
   latitude?: number | null;
@@ -12,17 +13,6 @@ export interface PropertyMapProps {
   price?: number;
   className?: string;
 }
-
-// Fix default Leaflet marker icon paths in bundled SPA
-const defaultMarkerIcon = L.icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
 
 export const PropertyMap: React.FC<PropertyMapProps> = ({
   latitude,

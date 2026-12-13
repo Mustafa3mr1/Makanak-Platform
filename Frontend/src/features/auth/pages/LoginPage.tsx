@@ -22,7 +22,6 @@ import { Card } from '@/shared/ui/Card';
 import { useToast } from '@/shared/ui/ToastContext';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/authApi';
-import { AuthFooter } from '../components/AuthFooter';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -307,14 +306,6 @@ export const LoginPage: React.FC = () => {
               </Link>
             </p>
           </Card>
-
-          <div className="mt-6">
-            <AuthFooter />
-          </div>
-
-          <p className="mt-6 text-center text-xs text-slate-400">
-            © {new Date().getFullYear()} Makanak. All rights reserved.
-          </p>
         </section>
       </div>
     </main>
