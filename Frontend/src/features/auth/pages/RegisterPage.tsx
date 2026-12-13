@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import React, { useMemo, useState } from 'react';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   Home,
   UserPlus,
+  CheckCircle2,
+  Circle,
 } from 'lucide-react';
 
 import { Input } from '@/shared/ui/Input';
@@ -27,15 +29,24 @@ import { authApi } from '../api/authApi';
 import { RolePicker } from '../components/RolePicker';
 import { AuthFooter } from '../components/AuthFooter';
 
-const registerSchema = z.object({
-  fullName: z.string().min(2, 'Full name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  phoneNumber: z.string().optional(),
-  userType: z.enum(['Owner', 'Seeker']),
-});
+// Mirrors the server rules in
+// Backend/Makanak.Infrastructure/DependencyInjection.cs:28-37:
+//   RequiredLength = 6, RequireDigit = true, RequireLowercase = true,
+//   RequireUppercase = false, RequireNonAlphanumeric = false.
+// Keeping the checklist in sync here prevents the UI from rejecting a
+// password the API would accept (or vice versa).
+const PASSWORD_MIN_LENGTH = 6;
+const PASSWORD_HAS_LOWERCASE = /[a-z]/;
+const PASSWORD_HAS_DIGIT = /\d/;
 
-type RegisterFormData = z.infer<typeof registerSchema>;
+type RegisterFormData = {
+  fullName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  phoneNumber?: string;
+  userType: 'Owner' | 'Seeker';
+};
 
 export const RegisterPage: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -46,6 +57,31 @@ export const RegisterPage: React.FC = () => {
 
   const [apiError, setApiError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPasswordRules, setShowPasswordRules] = useState(false);
+
+  const registerSchema = useMemo(
+    () =>
+      z
+        .object({
+          fullName: z.string().min(2, 'Full name must be at least 2 characters'),
+          email: z.string().email('Please enter a valid email address'),
+          password: z
+            .string()
+            .min(PASSWORD_MIN_LENGTH, t('auth.passwordRuleLength'))
+            .regex(PASSWORD_HAS_LOWERCASE, t('auth.passwordRuleLowercase'))
+            .regex(PASSWORD_HAS_DIGIT, t('auth.passwordRuleDigit')),
+          confirmPassword: z
+            .string()
+            .min(1, t('auth.confirmPasswordRequired')),
+          phoneNumber: z.string().optional(),
+          userType: z.enum(['Owner', 'Seeker']),
+        })
+        .refine((data) => data.password === data.confirmPassword, {
+          message: t('auth.passwordMismatch'),
+          path: ['confirmPassword'],
+        }),
+    [t]
+  );
 
   const isRTL =
     i18n.dir() === 'rtl' ||
@@ -64,10 +100,33 @@ export const RegisterPage: React.FC = () => {
       fullName: '',
       email: '',
       password: '',
+      confirmPassword: '',
       phoneNumber: '',
       userType: 'Seeker',
     },
   });
+
+  const passwordValue = useWatch({ control, name: 'password' }) ?? '';
+
+  const passwordRules = [
+    {
+      key: 'length',
+      label: t('auth.passwordRuleLength'),
+      met: passwordValue.length >= PASSWORD_MIN_LENGTH,
+    },
+    {
+      key: 'lowercase',
+      label: t('auth.passwordRuleLowercase'),
+      met: PASSWORD_HAS_LOWERCASE.test(passwordValue),
+    },
+    {
+      key: 'digit',
+      label: t('auth.passwordRuleDigit'),
+      met: PASSWORD_HAS_DIGIT.test(passwordValue),
+    },
+  ];
+
+  const shouldShowPasswordRules = showPasswordRules || passwordValue.length > 0;
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
@@ -295,13 +354,64 @@ export const RegisterPage: React.FC = () => {
               />
 
               {/* Password */}
+              <div>
+                <Input
+                  label={t('auth.password')}
+                  isPassword
+                  showPasswordLabel={t('auth.showPassword')}
+                  hidePasswordLabel={t('auth.hidePassword')}
+                  autoComplete="new-password"
+                  leftIcon={<Lock className="h-4 w-4 text-slate-400" />}
+                  error={errors.password?.message}
+                  onFocus={() => setShowPasswordRules(true)}
+                  {...register('password')}
+                />
+
+                {shouldShowPasswordRules && (
+                  <ul className="mt-2 space-y-1" aria-live="polite">
+                    {passwordRules.map((rule) => (
+                      <li
+                        key={rule.key}
+                        data-rule={rule.key}
+                        data-met={String(rule.met)}
+                        className="flex items-center gap-1.5 text-xs"
+                      >
+                        {rule.met ? (
+                          <CheckCircle2
+                            className="h-3.5 w-3.5 shrink-0 text-emerald-500"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Circle
+                            className="h-3.5 w-3.5 shrink-0 text-slate-300"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span
+                          className={
+                            rule.met
+                              ? 'font-medium text-emerald-700'
+                              : 'text-slate-500'
+                          }
+                        >
+                          {rule.label}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Confirm Password */}
               <Input
-                label={t('auth.password')}
-                type="password"
+                label={t('auth.confirmPassword')}
+                isPassword
+                showPasswordLabel={t('auth.showConfirmPassword')}
+                hidePasswordLabel={t('auth.hideConfirmPassword')}
                 autoComplete="new-password"
                 leftIcon={<Lock className="h-4 w-4 text-slate-400" />}
-                error={errors.password?.message}
-                {...register('password')}
+                error={errors.confirmPassword?.message}
+                {...register('confirmPassword')}
               />
 
               {/* Phone */}
