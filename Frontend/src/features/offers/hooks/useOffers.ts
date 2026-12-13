@@ -3,6 +3,7 @@ import { offersApi } from '../api/offersApi';
 import type {
   CounterOfferRequestDto,
   CreateOfferRequestDto,
+  OfferHandoffRequestDto,
   OfferStatus,
   PropertyDetailsDto,
 } from '@/shared/api/types';
@@ -75,11 +76,17 @@ export function useCreateOffer() {
   });
 }
 
+export type AcceptOfferInput = string | { publicId: string; handoff?: OfferHandoffRequestDto };
+
 export function useAcceptOffer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (publicId: string) => offersApi.accept(publicId),
-    onSuccess: (updatedOffer, publicId) => {
+    mutationFn: (input: AcceptOfferInput) =>
+      typeof input === 'string'
+        ? offersApi.accept(input)
+        : offersApi.accept(input.publicId, input.handoff),
+    onSuccess: (updatedOffer, input) => {
+      const publicId = typeof input === 'string' ? input : input.publicId;
       queryClient.setQueryData(offerKeys.detail(publicId), updatedOffer);
       const propId = updatedOffer?.property?.publicId;
       if (propId) {
@@ -92,6 +99,19 @@ export function useAcceptOffer() {
       queryClient.invalidateQueries({ queryKey: offerKeys.all });
       queryClient.invalidateQueries({ queryKey: propertyKeys.all });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useUpdateOfferHandoff() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ publicId, dto }: { publicId: string; dto: OfferHandoffRequestDto }) =>
+      offersApi.updateHandoff(publicId, dto),
+    onSuccess: (updatedOffer, { publicId }) => {
+      queryClient.setQueryData(offerKeys.detail(publicId), updatedOffer);
+      queryClient.invalidateQueries({ queryKey: offerKeys.detail(publicId) });
+      queryClient.invalidateQueries({ queryKey: offerKeys.all });
     },
   });
 }
