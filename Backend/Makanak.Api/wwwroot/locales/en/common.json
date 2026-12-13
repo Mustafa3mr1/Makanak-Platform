@@ -55,7 +55,9 @@
     "email": "Email Address",
     "emailPlaceholder": "name@example.com",
     "password": "Password",
+    "passwordPlaceholder": "Password",
     "confirmPassword": "Confirm Password",
+    "confirmPasswordPlaceholder": "Confirm Password",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "showConfirmPassword": "Show confirm password",
@@ -156,6 +158,7 @@
     "townhouse": "Townhouse",
     "mapView": "Map View",
     "gridView": "Grid View",
+    "viewDetails": "View Details",
     "ownerSubtitle": "Manage your real-estate listings, update details, and track performance.",
     "noOwnerPropertiesTitle": "No Properties Listed Yet",
     "noOwnerPropertiesDesc": "You have not published any property listings. Create your first listing to start receiving buyer offers.",
@@ -320,6 +323,7 @@
     "page": "Page {{current}} of {{total}}",
     "previous": "Previous",
     "next": "Next",
-    "reset": "Reset"
+    "reset": "Reset",
+    "copyright": "© {{year}} Makanak (مكانك) Real-Estate Marketplace. All rights reserved."
   }
 }
