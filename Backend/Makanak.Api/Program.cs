@@ -130,7 +130,7 @@ app.UseExceptionHandler(errorApp =>
                 type = $"https://httpstatuses.io/{statusCode}",
                 title,
                 status = statusCode,
-                detail = exception?.Message,
+                detail = BuildDetail(exception),
                 instance = context.Request.Path.Value,
                 code
             };
@@ -138,6 +138,24 @@ app.UseExceptionHandler(errorApp =>
 
         await context.Response.WriteAsJsonAsync(problemResponse);
     });
+
+    // Surface the database error underneath DbUpdateException. Without this, SQL Server
+    // constraint failures (NOT NULL, unique index, foreign key) are reduced to
+    // "An error occurred while saving the entity changes" with no diagnostic value.
+    static string? BuildDetail(Exception? exception)
+    {
+        if (exception is null)
+        {
+            return null;
+        }
+
+        if (exception is DbUpdateException and not DbUpdateConcurrencyException && exception.InnerException is { } inner)
+        {
+            return $"{exception.Message} Inner error: {inner.Message}";
+        }
+
+        return exception.Message;
+    }
 });
 
 // Configure Swagger UI: always in Development/Testing, and in Production when explicitly enabled.
@@ -153,6 +171,27 @@ if (enableSwagger)
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Makanak API v1");
         c.RoutePrefix = string.Empty; // Swagger UI served at app root
     });
+}
+
+// Bring the deployed database schema in line with the EF Core model before serving requests.
+// This is what makes "works locally, fails on the host" insert errors impossible: the schema is
+// migrated and any structural drift (for example a legacy NOT NULL column that the model no longer
+// maps, which SQL Server rejects on every INSERT) is repaired. Both steps are idempotent.
+var initializeDatabase = !EF.IsDesignTime
+    && app.Configuration.GetValue<bool>("Database:InitializeOnStartup", true);
+
+if (initializeDatabase)
+{
+    using var schemaScope = app.Services.CreateScope();
+    var schemaDbContext = schemaScope.ServiceProvider.GetRequiredService<Makanak.Infrastructure.Data.ApplicationDbContext>();
+    var schemaLogger = schemaScope.ServiceProvider
+        .GetRequiredService<ILoggerFactory>()
+        .CreateLogger("Makanak.DatabaseSchema");
+
+    await Makanak.Infrastructure.Data.Schema.DatabaseSchemaInitializer.InitializeAsync(
+        schemaDbContext,
+        schemaLogger,
+        Makanak.Infrastructure.Data.Schema.DatabaseStartupOptions.FromConfiguration(app.Configuration));
 }
 
 // Seed reference data when explicitly enabled. DevDataSeeder is idempotent, so it
