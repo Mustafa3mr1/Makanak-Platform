@@ -363,6 +363,51 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Seeker_ShouldBeLimitedTo5PendingOffers_AndReopenSlotOnCounterOrWithdraw()
+    {
+        var ownerEmail = $"limit_owner_{Guid.NewGuid():N}@test.com";
+        var seekerEmail = $"limit_seeker_{Guid.NewGuid():N}@test.com";
+
+        var ownerAuth = (await (await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto("Owner", ownerEmail, "Password123!", UserType.Owner, null))).Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+        var seekerAuth = (await (await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto("Seeker", seekerEmail, "Password123!", UserType.Seeker, null))).Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
+        var properties = new List<PropertyDetailsDto>();
+        for (int i = 1; i <= 6; i++)
+        {
+            var propResp = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+                $"Limit Prop {i}", "Desc", 1000000m, ListingType.Sale, PropertyType.Apartment, "Cairo", $"Addr {i}", 2, 1, 100m, null, null, Array.Empty<string>()));
+            propResp.EnsureSuccessStatusCode();
+            properties.Add((await propResp.Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions))!);
+        }
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seekerAuth.Token);
+        var submittedOffers = new List<OfferDetailsDto>();
+        for (int i = 0; i < 5; i++)
+        {
+            var offerResp = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(properties[i].PublicId, 900000m));
+            Assert.Equal(HttpStatusCode.Created, offerResp.StatusCode);
+            submittedOffers.Add((await offerResp.Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions))!);
+        }
+
+        // 6th pending offer should be rejected with 400 pending_offer_limit_exceeded
+        var sixthResp = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(properties[5].PublicId, 900000m));
+        Assert.Equal(HttpStatusCode.BadRequest, sixthResp.StatusCode);
+        var sixthBody = await sixthResp.Content.ReadAsStringAsync();
+        Assert.Contains("pending_offer_limit_exceeded", sixthBody);
+
+        // Owner counters offer #0 -> no longer Pending, so a slot opens up
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
+        var counterResp = await _client.PutAsJsonAsync($"/api/offers/{submittedOffers[0].PublicId}/counter", new CounterOfferRequestDto(950000m));
+        Assert.Equal(HttpStatusCode.OK, counterResp.StatusCode);
+
+        // Now Seeker can submit the 6th offer
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seekerAuth.Token);
+        var retrySixthResp = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(properties[5].PublicId, 900000m));
+        Assert.Equal(HttpStatusCode.Created, retrySixthResp.StatusCode);
+    }
+
+    [Fact]
     public async Task Export_OpenApi_Specification()
     {
         var response = await _client.GetAsync("/swagger/v1/swagger.json");
@@ -384,5 +429,56 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         var openApiPath = Path.Combine(docsDir, "openapi.json");
         await File.WriteAllTextAsync(openApiPath, swaggerJson);
         Assert.True(File.Exists(openApiPath));
+    }
+
+    [Fact]
+    public async Task Register_WithDuplicatePhoneInEquivalentFormat_ShouldReturnConflict()
+    {
+        var firstEmail = $"dup_phone_1_{Guid.NewGuid():N}@test.com";
+        var secondEmail = $"dup_phone_2_{Guid.NewGuid():N}@test.com";
+
+        var firstResp = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            FullName: "First User",
+            Email: firstEmail,
+            Password: "Password123!",
+            UserType: UserType.Seeker,
+            PhoneNumber: "+201055556666"));
+        Assert.Equal(HttpStatusCode.OK, firstResp.StatusCode);
+
+        var secondResp = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            FullName: "Second User",
+            Email: secondEmail,
+            Password: "Password123!",
+            UserType: UserType.Owner,
+            PhoneNumber: "01055556666"));
+        Assert.Equal(HttpStatusCode.Conflict, secondResp.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_WithAnotherUsersPhone_ShouldReturnConflict_WhileKeepingOwnPhoneSucceeds()
+    {
+        var firstEmail = $"prof_1_{Guid.NewGuid():N}@test.com";
+        var secondEmail = $"prof_2_{Guid.NewGuid():N}@test.com";
+
+        var firstResp = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "User One", firstEmail, "Password123!", UserType.Seeker, "+201155557777"));
+        Assert.Equal(HttpStatusCode.OK, firstResp.StatusCode);
+
+        var secondResp = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "User Two", secondEmail, "Password123!", UserType.Seeker, "+201255558888"));
+        Assert.Equal(HttpStatusCode.OK, secondResp.StatusCode);
+        var secondAuth = await secondResp.Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions);
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secondAuth!.Token);
+
+        // Changing to User One's phone (in local 011 format) -> 409 Conflict
+        var conflictResp = await _client.PutAsJsonAsync("/api/users/me", new UpdateUserProfileRequestDto(
+            "User Two Updated", "01155557777"));
+        Assert.Equal(HttpStatusCode.Conflict, conflictResp.StatusCode);
+
+        // Keeping own phone (in local 012 format) -> 200 OK
+        var okResp = await _client.PutAsJsonAsync("/api/users/me", new UpdateUserProfileRequestDto(
+            "User Two Updated", "01255558888"));
+        Assert.Equal(HttpStatusCode.OK, okResp.StatusCode);
     }
 }

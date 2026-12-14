@@ -1,6 +1,7 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Offers;
@@ -225,7 +226,7 @@ public class OffersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> WithdrawOffer(
         [FromRoute] Guid publicId,
-        [FromBody] WithdrawOfferRequestDto? request,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] WithdrawOfferRequestDto? request,
         CancellationToken cancellationToken)
     {
         var seekerInternalId = _currentUserService.GetCurrentUserId();

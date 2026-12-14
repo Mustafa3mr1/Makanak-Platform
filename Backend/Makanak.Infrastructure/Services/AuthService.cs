@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.DTOs.Auth;
+using Makanak.Domain.Common;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
 using Makanak.Domain.Exceptions;
@@ -16,11 +18,16 @@ public sealed class AuthService : IAuthService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly JwtTokenService _jwtTokenService;
+    private readonly IUserRepository _userRepository;
 
-    public AuthService(UserManager<ApplicationUser> userManager, JwtTokenService jwtTokenService)
+    public AuthService(
+        UserManager<ApplicationUser> userManager,
+        JwtTokenService jwtTokenService,
+        IUserRepository userRepository)
     {
         _userManager = userManager;
         _jwtTokenService = jwtTokenService;
+        _userRepository = userRepository;
     }
 
     public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request, CancellationToken cancellationToken = default)
@@ -33,13 +40,29 @@ public sealed class AuthService : IAuthService
         if (existingUser is not null)
             throw new AuthException($"An account with email '{request.Email}' already exists.");
 
+        var normalizedPhone = PhoneNumberNormalizer.NormalizeEgyptianPhone(request.PhoneNumber);
+        if (normalizedPhone is not null &&
+            await _userRepository.ExistsByPhoneNumberAsync(normalizedPhone, null, cancellationToken))
+        {
+            throw new DuplicatePhoneNumberException();
+        }
+
         var user = ApplicationUser.Create(
             email: request.Email,
             fullName: request.FullName,
             userType: request.UserType,
-            phoneNumber: request.PhoneNumber);
+            phoneNumber: normalizedPhone);
 
-        var result = await _userManager.CreateAsync(user, request.Password);
+        IdentityResult result;
+        try
+        {
+            result = await _userManager.CreateAsync(user, request.Password);
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException?.Message.Contains("IX_AspNetUsers_PhoneNumber", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            throw new DuplicatePhoneNumberException();
+        }
         if (!result.Succeeded)
         {
             var errors = string.Join("; ", result.Errors.Select(e => e.Description));

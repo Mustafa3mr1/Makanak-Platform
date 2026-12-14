@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,6 +19,7 @@ import { useToast } from '@/shared/ui/ToastContext';
 import { formatEgp } from '@/shared/lib/formatters';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { getPropertyStatusBadge } from '@/features/properties/utils';
+import { DealSummaryPrintView } from '../components/DealSummaryPrintView';
 
 import type { OfferHandoffRequestDto } from '@/shared/api/types';
 import {
@@ -65,6 +66,25 @@ export const OfferDetailsPage: React.FC = () => {
   const [isCounterOpen, setIsCounterOpen] = useState(false);
   const [isOwnerAcceptOpen, setIsOwnerAcceptOpen] = useState(false);
   const [isHandoffEditOpen, setIsHandoffEditOpen] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
+
+  useEffect(() => {
+    const handleBeforePrint = () => setIsPrinting(true);
+    const handleAfterPrint = () => setIsPrinting(false);
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, []);
+
+  const handlePrintDealSummary = () => {
+    setIsPrinting(true);
+    setTimeout(() => {
+      window.print();
+    }, 50);
+  };
   const actionSubmittingRef = useRef(false);
 
   if (isLoading) {
@@ -234,7 +254,8 @@ export const OfferDetailsPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC]">
+    <>
+      <main className="min-h-screen bg-[#F8FAFC] print:hidden">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-7">
 
         {/* Breadcrumb */}
@@ -442,6 +463,7 @@ export const OfferDetailsPage: React.FC = () => {
           offer={offer}
           isOwner={isOwner}
           onEditHandoff={() => setIsHandoffEditOpen(true)}
+          onPrint={handlePrintDealSummary}
         />
 
         {/* Negotiation History */}
@@ -513,5 +535,7 @@ export const OfferDetailsPage: React.FC = () => {
         />
       </div>
     </main>
+      {isPrinting && <DealSummaryPrintView offer={offer} isOwner={isOwner} />}
+    </>
   );
 };

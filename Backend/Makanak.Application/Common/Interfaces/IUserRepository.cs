@@ -25,5 +25,14 @@ public interface IUserRepository
 
     /// <summary>Total number of registered accounts (admin metrics).</summary>
     Task<int> CountAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Checks whether a normalized phone number is already used by another account.</summary>
+    Task<bool> ExistsByPhoneNumberAsync(
+        string normalizedPhoneNumber,
+        long? excludeUserId = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Marks a tracked or detached user entity as modified.</summary>
+    void Update(ApplicationUser user);
 }
 

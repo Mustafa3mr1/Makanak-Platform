@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   PlusCircle,
@@ -37,6 +37,10 @@ const FALLBACK_IMAGE = 'https://placehold.co/800x600?text=Property';
 
 export const OwnerPropertiesPage: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = searchParams.get('status');
+  const listingTypeFilter = searchParams.get('listingType');
   const isRTL = i18n.dir() === 'rtl';
 
   const {
@@ -46,7 +50,12 @@ export const OwnerPropertiesPage: React.FC = () => {
     refetch,
   } = useMyProperties();
 
-  const properties = propertiesPage?.items ?? [];
+  const allProperties = propertiesPage?.items ?? [];
+  const properties = allProperties.filter((prop) => {
+    if (statusFilter && prop.status !== statusFilter) return false;
+    if (listingTypeFilter && prop.listingType !== listingTypeFilter) return false;
+    return true;
+  });
   const deleteMutation = useDeleteProperty();
   const { success: showSuccess, error: showError } = useToast();
 
@@ -95,6 +104,22 @@ export const OwnerPropertiesPage: React.FC = () => {
             </Button>
           </Link>
         </section>
+
+        {(statusFilter || listingTypeFilter) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs font-semibold text-blue-800">
+            <span>
+              {isRTL ? 'تصفية نشطة:' : 'Active filter:'}{' '}
+              {[statusFilter, listingTypeFilter].filter(Boolean).join(' · ')}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSearchParams({})}
+              className="rounded-lg bg-white px-3 py-1 font-bold text-blue-700 shadow-xs hover:bg-blue-100 transition-colors"
+            >
+              {isRTL ? 'عرض الكل' : 'Clear filter'}
+            </button>
+          </div>
+        )}
 
         {/* Properties Count */}
         {!isLoading && !isError && properties.length > 0 && (
@@ -167,7 +192,7 @@ export const OwnerPropertiesPage: React.FC = () => {
               description={t('property.noOwnerPropertiesDesc')}
               actionLabel={t('nav.addProperty')}
               onAction={() => {
-                window.location.href = '/owner/properties/new';
+                navigate('/owner/properties/new');
               }}
             />
           </div>

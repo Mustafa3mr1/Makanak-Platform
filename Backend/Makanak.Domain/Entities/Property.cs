@@ -198,6 +198,8 @@ public class Property : BaseEntity
     {
         if (IsDeleted)
             throw new InvalidPropertyOperationException("Cannot sell a deleted property.");
+        if (IsHidden)
+            throw new InvalidPropertyOperationException("Cannot sell a hidden property.");
         if (Status == PropertyStatus.Sold)
             throw new InvalidPropertyOperationException("Property is already marked as Sold.");
 
@@ -208,6 +210,8 @@ public class Property : BaseEntity
     public void SoftDelete()
     {
         if (IsDeleted) return;
+        if (Status == PropertyStatus.Sold)
+            throw new InvalidPropertyOperationException("Cannot delete a property that has already been sold.");
 
         IsDeleted = true;
         DeletedAt = DateTime.UtcNow;

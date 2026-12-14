@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Admin;
@@ -6,7 +5,7 @@ using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
 using Makanak.Domain.Exceptions;
 
-namespace Makanak.Infrastructure.Services;
+namespace Makanak.Application.Services;
 
 /// <summary>
 /// Administrative read models and moderation commands.
@@ -16,12 +15,10 @@ namespace Makanak.Infrastructure.Services;
 public sealed class AdminService : IAdminService
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly UserManager<ApplicationUser> _userManager;
 
-    public AdminService(IUnitOfWork unitOfWork, UserManager<ApplicationUser> userManager)
+    public AdminService(IUnitOfWork unitOfWork)
     {
         _unitOfWork = unitOfWork;
-        _userManager = userManager;
     }
 
     public async Task<AdminDashboardStatsDto> GetDashboardStatsAsync(CancellationToken cancellationToken = default)
@@ -57,13 +54,8 @@ public sealed class AdminService : IAdminService
             throw new ForbiddenActionException("Administrators cannot deactivate their own account.");
 
         user.SetActiveStatus(!user.IsActive);
-
-        var result = await _userManager.UpdateAsync(user);
-        if (!result.Succeeded)
-        {
-            var errors = string.Join("; ", result.Errors.Select(e => e.Description));
-            throw new DomainException($"Failed to update user status: {errors}", "validation_failed");
-        }
+        _unitOfWork.Users.Update(user);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return MapUser(user);
     }

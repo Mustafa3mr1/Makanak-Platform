@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import type { PropertyImageItemDto } from '@/shared/api/types';
+import { getImageUrl } from '@/shared/api/env';
 import type { PropertyFormData } from './PropertyFormStep1Basic';
 import { formatEgp, formatArea } from '@/shared/lib/formatters';
 
@@ -25,7 +26,18 @@ export const PropertyFormStep3Photos: React.FC<{
   files: File[];
   onFilesChange: (files: File[]) => void;
   existingImages?: PropertyImageItemDto[];
-}> = ({ form, files, onFilesChange, existingImages = [] }) => {
+  onSetPrimaryExistingImage?: (imagePublicId: string) => void;
+  onDeleteExistingImage?: (imagePublicId: string) => void;
+  busyImageId?: string | null;
+}> = ({
+  form,
+  files,
+  onFilesChange,
+  existingImages = [],
+  onSetPrimaryExistingImage,
+  onDeleteExistingImage,
+  busyImageId,
+}) => {
   const { t, i18n } = useTranslation();
   const { watch } = form;
 
@@ -34,7 +46,7 @@ export const PropertyFormStep3Photos: React.FC<{
   const [previews, setPreviews] = useState<string[]>([]);
 
   const isRTL = i18n.dir() === 'rtl';
-  const remainingImages = Math.max(0, MAX_IMAGES - files.length);
+  const remainingImages = Math.max(0, MAX_IMAGES - existingImages.length - files.length);
 
   useEffect(() => {
     const urls = files.map((file) =>
@@ -161,11 +173,12 @@ export const PropertyFormStep3Photos: React.FC<{
           </div>
 
           <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600">
-            {files.length} / {MAX_IMAGES}
+            {existingImages.length + files.length} / {MAX_IMAGES}
           </span>
         </div>
 
         <input
+          id="property-photo-upload"
           ref={inputRef}
           type="file"
           multiple
@@ -180,9 +193,7 @@ export const PropertyFormStep3Photos: React.FC<{
           onClick={(event) => {
             if (remainingImages === 0) {
               event.preventDefault();
-              return;
             }
-            inputRef.current?.click();
           }}
           className={`group flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all duration-300 ${
             remainingImages === 0
@@ -216,17 +227,6 @@ export const PropertyFormStep3Photos: React.FC<{
             JPG, PNG, WEBP
           </span>
         </label>
-
-        {/* Hidden input label target */}
-        <input
-          id="property-photo-upload"
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          className="hidden"
-          onChange={handleSelect}
-          disabled={remainingImages === 0}
-        />
       </section>
 
       {/* Existing Photos */}
@@ -251,28 +251,56 @@ export const PropertyFormStep3Photos: React.FC<{
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {existingImages.map((image) => (
-              <div
-                key={image.publicId}
-                className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm"
-              >
-                <img
-                  src={image.url ?? undefined}
-                  alt="Property"
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
+            {existingImages.map((image) => {
+              const isBusy = busyImageId === image.publicId;
+              return (
+                <div
+                  key={image.publicId}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm"
+                >
+                  <img
+                    src={getImageUrl(image.url) || undefined}
+                    alt="Property"
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent opacity-70" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent opacity-80" />
 
-                {image.isPrimary && (
-                  <span className="absolute bottom-2 inset-x-2 flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-2 py-1.5 text-[10px] font-bold text-white shadow-lg">
-                    <CheckCircle2 size={12} />
-                    {t('property.primaryBadge')}
-                  </span>
-                )}
-              </div>
-            ))}
+                  {onDeleteExistingImage && image.publicId && (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => onDeleteExistingImage(image.publicId!)}
+                      aria-label={t('property.deleteImage')}
+                      title={t('property.deleteImage')}
+                      className="absolute top-2 end-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-950/75 text-white shadow transition-colors hover:bg-red-600 disabled:opacity-50"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+
+                  {image.isPrimary ? (
+                    <span className="absolute bottom-2 inset-x-2 flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-2 py-1.5 text-[10px] font-bold text-white shadow-lg">
+                      <CheckCircle2 size={12} />
+                      {t('property.primaryBadge')}
+                    </span>
+                  ) : (
+                    onSetPrimaryExistingImage &&
+                    image.publicId && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onSetPrimaryExistingImage(image.publicId!)}
+                        className="absolute bottom-2 inset-x-2 flex items-center justify-center gap-1 rounded-lg bg-white/90 px-2 py-1.5 text-[10px] font-bold text-slate-800 shadow transition-colors hover:bg-blue-600 hover:text-white disabled:opacity-50"
+                      >
+                        {t('property.setPrimary')}
+                      </button>
+                    )
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

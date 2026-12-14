@@ -1,8 +1,7 @@
-﻿using Makanak.Application.Common.Interfaces;
+using Makanak.Application.Common.Interfaces;
 using Makanak.Application.DTOs.Dashboard;
-using Makanak.Domain.Enums;
 
-namespace Makanak.Infrastructure.Services;
+namespace Makanak.Application.Services;
 
 public sealed class DashboardService : IDashboardService
 {

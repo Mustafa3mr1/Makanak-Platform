@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import L from 'leaflet';
 import { useTranslation } from 'react-i18next';
 import { formatEgp } from '@/shared/lib/formatters';
+import { getImageUrl } from '@/shared/api/env';
 import {
   defaultMarkerIcon,
   escapeHtml,
@@ -70,7 +71,7 @@ export const PropertiesMapView: React.FC<PropertiesMapViewProps> = ({
       bounds.extend([lat, lng]);
 
       const marker = L.marker([lat, lng], { icon: defaultMarkerIcon }).addTo(layer);
-      const imgSrc = escapeHtml(property.primaryImageUrl || FALLBACK_IMAGE);
+      const imgSrc = escapeHtml(getImageUrl(property.primaryImageUrl) || FALLBACK_IMAGE);
       const title = escapeHtml(property.title || 'Property');
       const city = escapeHtml(property.city || '');
       const priceText = escapeHtml(formatEgp(property.price, i18n.language));

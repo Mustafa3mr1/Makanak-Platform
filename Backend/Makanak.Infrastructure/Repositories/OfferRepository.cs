@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Admin;
@@ -24,6 +24,7 @@ public sealed class OfferRepository : IOfferRepository
     public async Task<Offer?> GetByPublicIdWithDetailsAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
         return await _context.Offers
+            .IgnoreQueryFilters()
             .Include(o => o.Property)
                 .ThenInclude(p => p.Images)
             .Include(o => o.Property)
@@ -39,6 +40,16 @@ public sealed class OfferRepository : IOfferRepository
                            o.SeekerId == seekerId &&
                            (o.Status == OfferStatus.Pending || o.Status == OfferStatus.Countered),
                       cancellationToken);
+    }
+
+    public async Task<int> CountPendingOffersBySeekerAsync(long seekerId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Offers
+            .AsNoTracking()
+            .CountAsync(o => o.SeekerId == seekerId &&
+                             o.Status == OfferStatus.Pending &&
+                             !o.Property.IsDeleted,
+                        cancellationToken);
     }
 
     public async Task<IReadOnlyList<Offer>> GetPendingOffersByPropertyIdAsync(
@@ -62,7 +73,7 @@ public sealed class OfferRepository : IOfferRepository
     {
         var query = _context.Offers
             .AsNoTracking()
-            .Where(o => o.SeekerId == seekerId);
+            .Where(o => o.SeekerId == seekerId && !o.Property.IsDeleted);
 
         if (statusFilter.HasValue)
         {
@@ -182,7 +193,7 @@ public sealed class OfferRepository : IOfferRepository
     public async Task<Makanak.Application.DTOs.Dashboard.SeekerDashboardDto> GetSeekerDashboardCountsAsync(long seekerId, CancellationToken cancellationToken = default)
     {
         var counts = await _context.Offers.AsNoTracking()
-            .Where(o => o.SeekerId == seekerId)
+            .Where(o => o.SeekerId == seekerId && !o.Property.IsDeleted)
             .GroupBy(o => o.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
@@ -210,6 +221,7 @@ public sealed class OfferRepository : IOfferRepository
         CancellationToken cancellationToken = default)
     {
         var query = _context.Offers
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(o => o.Property)
             .Include(o => o.Seeker)

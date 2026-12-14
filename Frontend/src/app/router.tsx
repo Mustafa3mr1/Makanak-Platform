@@ -8,8 +8,11 @@ import { ErrorDemoPage } from '@/features/dev/ErrorDemoPage';
 import { HomePage } from '@/features/properties/pages/HomePage';
 import { PropertiesListPage } from '@/features/properties/pages/PropertiesListPage';
 import { PropertyDetailsPage } from '@/features/properties/pages/PropertyDetailsPage';
+import { FavoritesPage } from '@/features/properties/pages/FavoritesPage';
+import { ComparePropertiesPage } from '@/features/properties/pages/ComparePropertiesPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { SeekerDashboardPage } from '@/features/offers/pages/SeekerDashboardPage';
 import { OfferHistoryPage } from '@/features/offers/pages/OfferHistoryPage';
 import { OfferDetailsPage } from '@/features/offers/pages/OfferDetailsPage';
@@ -38,8 +41,14 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'properties', element: <PropertiesListPage /> },
       { path: 'properties/:publicId', element: <PropertyDetailsPage /> },
-      { path: '_kit', element: <UiKitDemoPage /> },
-      { path: '_kit/error-demo', element: <ErrorDemoPage /> },
+      { path: 'favorites', element: <FavoritesPage /> },
+      { path: 'compare', element: <ComparePropertiesPage /> },
+      ...(import.meta.env.DEV
+        ? [
+            { path: '_kit', element: <UiKitDemoPage /> },
+            { path: '_kit/error-demo', element: <ErrorDemoPage /> },
+          ]
+        : []),
       { path: 'login', element: <GuestRoute><LoginPage /></GuestRoute> },
       { path: 'register', element: <GuestRoute><RegisterPage /></GuestRoute> },
     ],
@@ -66,6 +75,7 @@ export const router = createBrowserRouter([
       { path: 'admin/properties', element: withRole(['Admin'], <AdminPropertiesPage />) },
       { path: 'admin/logs', element: withRole(['Admin'], <AdminLogsPage />) },
       { path: 'admin/offers', element: withRole(['Admin'], <AdminLogsPage />) },
+      { path: 'profile', element: withRole(['Owner', 'Seeker', 'Admin'], <ProfilePage />) },
     ],
   },
   {

@@ -16,7 +16,8 @@ public class CreatePropertyRequestValidator : AbstractValidator<CreatePropertyRe
             .MaximumLength(4000).WithMessage("Description must not exceed 4000 characters.");
 
         RuleFor(x => x.Price)
-            .GreaterThan(0).WithMessage("Price must be greater than zero.");
+            .GreaterThan(0).WithMessage("Price must be greater than zero.")
+            .LessThanOrEqualTo(1_000_000_000m).WithMessage("Price cannot exceed 1,000,000,000 EGP.");
 
         RuleFor(x => x.ListingType)
             .IsInEnum().WithMessage("Invalid listing type.");
@@ -40,6 +41,16 @@ public class CreatePropertyRequestValidator : AbstractValidator<CreatePropertyRe
 
         RuleFor(x => x.AreaSqm)
             .GreaterThan(0).WithMessage("Area in square meters must be greater than zero.");
+
+        RuleFor(x => x.Latitude)
+            .InclusiveBetween(-90m, 90m)
+            .When(x => x.Latitude.HasValue)
+            .WithMessage("Latitude must be between -90 and 90.");
+
+        RuleFor(x => x.Longitude)
+            .InclusiveBetween(-180m, 180m)
+            .When(x => x.Longitude.HasValue)
+            .WithMessage("Longitude must be between -180 and 180.");
     }
 }
 
@@ -55,7 +66,8 @@ public class UpdatePropertyRequestValidator : AbstractValidator<UpdatePropertyRe
             .MaximumLength(4000).WithMessage("Description must not exceed 4000 characters.");
 
         RuleFor(x => x.Price)
-            .GreaterThan(0).WithMessage("Price must be greater than zero.");
+            .GreaterThan(0).WithMessage("Price must be greater than zero.")
+            .LessThanOrEqualTo(1_000_000_000m).WithMessage("Price cannot exceed 1,000,000,000 EGP.");
 
         RuleFor(x => x.ListingType)
             .IsInEnum().WithMessage("Invalid listing type.");
@@ -79,6 +91,16 @@ public class UpdatePropertyRequestValidator : AbstractValidator<UpdatePropertyRe
 
         RuleFor(x => x.AreaSqm)
             .GreaterThan(0).WithMessage("Area in square meters must be greater than zero.");
+
+        RuleFor(x => x.Latitude)
+            .InclusiveBetween(-90m, 90m)
+            .When(x => x.Latitude.HasValue)
+            .WithMessage("Latitude must be between -90 and 90.");
+
+        RuleFor(x => x.Longitude)
+            .InclusiveBetween(-180m, 180m)
+            .When(x => x.Longitude.HasValue)
+            .WithMessage("Longitude must be between -180 and 180.");
 
         RuleFor(x => x.RowVersion)
             .NotEmpty().WithMessage("RowVersion is required for optimistic concurrency checks.");

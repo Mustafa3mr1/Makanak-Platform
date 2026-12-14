@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi;
+using Makanak.Application.Common.Interfaces;
+using Makanak.Application.Services;
 using Makanak.Application.Validators;
 using Makanak.Domain.Exceptions;
 using Makanak.Infrastructure;
@@ -19,8 +21,13 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-// Register FluentValidation from Application layer
+// Register FluentValidation & Application Services
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
+builder.Services.AddScoped<INegotiationService, NegotiationService>();
+builder.Services.AddScoped<IPropertyService, PropertyService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
 // Add Clean Architecture Infrastructure (EF Core SqlServer, Identity, JWT, Repositories, Services)
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -75,6 +82,7 @@ var app = builder.Build();
 // Global RFC 7807 Exception Handler Middleware with machine-readable 'code'
 app.UseExceptionHandler(errorApp =>
 {
+    errorApp.UseCors("Frontend");
     errorApp.Run(async context =>
     {
         var exceptionFeature = context.Features.Get<IExceptionHandlerFeature>();
@@ -89,8 +97,10 @@ app.UseExceptionHandler(errorApp =>
             NegotiationLimitExceededException => (StatusCodes.Status400BadRequest, "Negotiation Limit Exceeded", "negotiation_limit_exceeded"),
             InvalidStateTransitionException => (StatusCodes.Status400BadRequest, "Invalid State Transition", "invalid_state_transition"),
             DuplicateActiveOfferException => (StatusCodes.Status400BadRequest, "Duplicate Active Offer", "duplicate_active_offer"),
+            DuplicatePhoneNumberException => (StatusCodes.Status409Conflict, "Duplicate Phone Number", "duplicate_phone_number"),
             OwnPropertyOfferException => (StatusCodes.Status400BadRequest, "Own Property Offer", "own_property_offer"),
             ForbiddenActionException => (StatusCodes.Status400BadRequest, "Forbidden Action", "forbidden_action"),
+            ConcurrencyConflictException => (StatusCodes.Status409Conflict, "Concurrency Conflict", "concurrency_conflict"),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Concurrency Conflict", "concurrency_conflict"),
             AuthException => (StatusCodes.Status401Unauthorized, "Authentication Failed", "unauthorized"),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized Access", "unauthorized"),
@@ -236,6 +246,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.Map("/api/{**slug}", (HttpContext ctx) => Results.Json(new
+{
+    type = "https://httpstatuses.io/404",
+    title = "Resource Not Found",
+    status = StatusCodes.Status404NotFound,
+    detail = $"API endpoint '{ctx.Request.Path}' was not found.",
+    instance = ctx.Request.Path.Value,
+    code = "not_found"
+}, statusCode: StatusCodes.Status404NotFound, contentType: "application/problem+json"));
 app.MapFallbackToFile("index.html");
 
 app.Run();

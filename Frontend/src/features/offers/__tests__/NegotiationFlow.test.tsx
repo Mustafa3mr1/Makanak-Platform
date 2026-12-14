@@ -249,9 +249,16 @@ describe('Negotiation Flow (OfferDetailsPage & NegotiationActionModal)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/greater than zero/i);
     expect(mockCreateMutateAsync).not.toHaveBeenCalled();
 
-    // Valid price + double-submit guard
+    // Below 50% of asking price
     await user.clear(input);
     await user.type(input, '2800000');
+    await user.click(screen.getByRole('button', { name: /submit offer/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/at least 50%/i);
+    expect(mockCreateMutateAsync).not.toHaveBeenCalled();
+
+    // Valid price + double-submit guard
+    await user.clear(input);
+    await user.type(input, '5800000');
     const submitBtn = screen.getByRole('button', { name: /submit offer/i });
     await user.click(submitBtn);
     await user.click(submitBtn);
@@ -259,7 +266,7 @@ describe('Negotiation Flow (OfferDetailsPage & NegotiationActionModal)', () => {
     expect(mockCreateMutateAsync).toHaveBeenCalledTimes(1);
     expect(mockCreateMutateAsync).toHaveBeenCalledWith({
       propertyPublicId: 'prop-1',
-      initialPrice: 2800000,
+      initialPrice: 5800000,
     });
 
     resolveCreate?.({ publicId: 'off-new' });

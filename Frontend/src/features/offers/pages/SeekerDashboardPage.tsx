@@ -56,55 +56,63 @@ export const SeekerDashboardPage: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4 border border-line bg-surface flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
-            <MessageSquare className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-              {t('dashboard.totalOffers')}
-            </span>
-            <span className="text-xl font-bold text-text-primary">
-              {totalCount}
-            </span>
-          </div>
-        </Card>
+        <Link to="/seeker/offers" className="block group">
+          <Card className="p-4 border border-line bg-surface flex items-center gap-3 transition-all hover:border-primary/40 hover:shadow-hover hover:-translate-y-0.5 cursor-pointer">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] text-text-secondary uppercase font-semibold block">
+                {t('dashboard.totalOffers')}
+              </span>
+              <span className="text-xl font-bold text-text-primary">
+                {totalCount}
+              </span>
+            </div>
+          </Card>
+        </Link>
 
-        <Card className="p-4 border border-line bg-surface flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-warning-soft text-warning-text flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-              {t('dashboard.pendingOffers')}
-            </span>
-            <span className="text-xl font-bold text-warning-text">{pendingCount}</span>
-          </div>
-        </Card>
+        <Link to="/seeker/offers?status=Pending" className="block group">
+          <Card className="p-4 border border-line bg-surface flex items-center gap-3 transition-all hover:border-primary/40 hover:shadow-hover hover:-translate-y-0.5 cursor-pointer">
+            <div className="w-10 h-10 rounded-xl bg-warning-soft text-warning-text flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] text-text-secondary uppercase font-semibold block">
+                {t('dashboard.pendingOffers')}
+              </span>
+              <span className="text-xl font-bold text-warning-text">{pendingCount}</span>
+            </div>
+          </Card>
+        </Link>
 
-        <Card className="p-4 border border-line bg-surface flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-            <AlertCircle className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-              {t('dashboard.counteredOffers')}
-            </span>
-            <span className="text-xl font-bold text-purple-600">{counteredCount}</span>
-          </div>
-        </Card>
+        <Link to="/seeker/offers?status=Countered" className="block group">
+          <Card className="p-4 border border-line bg-surface flex items-center gap-3 transition-all hover:border-primary/40 hover:shadow-hover hover:-translate-y-0.5 cursor-pointer">
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+              <AlertCircle className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] text-text-secondary uppercase font-semibold block">
+                {t('dashboard.counteredOffers')}
+              </span>
+              <span className="text-xl font-bold text-purple-600">{counteredCount}</span>
+            </div>
+          </Card>
+        </Link>
 
-        <Card className="p-4 border border-line bg-surface flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-success-soft text-success flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-              {t('dashboard.acceptedOffers')}
-            </span>
-            <span className="text-xl font-bold text-success-text">{acceptedCount}</span>
-          </div>
-        </Card>
+        <Link to="/seeker/offers?status=Accepted" className="block group">
+          <Card className="p-4 border border-line bg-surface flex items-center gap-3 transition-all hover:border-primary/40 hover:shadow-hover hover:-translate-y-0.5 cursor-pointer">
+            <div className="w-10 h-10 rounded-xl bg-success-soft text-success flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] text-text-secondary uppercase font-semibold block">
+                {t('dashboard.acceptedOffers')}
+              </span>
+              <span className="text-xl font-bold text-success-text">{acceptedCount}</span>
+            </div>
+          </Card>
+        </Link>
       </div>
 
       {/* Active & Recent Offers */}

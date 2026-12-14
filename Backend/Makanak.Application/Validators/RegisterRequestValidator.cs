@@ -28,6 +28,8 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequestDto>
 
         RuleFor(x => x.PhoneNumber)
             .MaximumLength(20).WithMessage("Phone number must not exceed 20 characters.")
-            .When(x => !string.IsNullOrEmpty(x.PhoneNumber));
+            .Must(UpdateUserProfileValidator.IsValidEgyptianMobile)
+            .WithMessage("Please enter a valid Egyptian mobile number (e.g., 01012345678 or +201012345678).")
+            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber));
     }
 }

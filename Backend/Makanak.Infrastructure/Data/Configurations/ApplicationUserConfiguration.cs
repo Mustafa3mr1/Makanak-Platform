@@ -25,6 +25,11 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
         builder.Property(u => u.PhoneNumber)
                .HasMaxLength(20);
 
+        builder.HasIndex(u => u.PhoneNumber)
+               .IsUnique()
+               .HasFilter("[PhoneNumber] IS NOT NULL")
+               .HasDatabaseName("IX_AspNetUsers_PhoneNumber");
+
         builder.Property(u => u.UserType)
                .IsRequired();
 

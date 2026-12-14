@@ -23,6 +23,7 @@ import {
   Check,
   Trash2,
   MousePointerClick,
+  Dumbbell,
 } from 'lucide-react';
 
 import type { PropertyFormData } from './PropertyFormStep1Basic';
@@ -31,11 +32,20 @@ import { Select } from '@/shared/ui/Select';
 
 
 const CITIES = [
-  'Cairo',
-  'Giza',
-  'New Cairo',
-  'Sheikh Zayed',
+  '6th of October',
   'Alexandria',
+  'Cairo',
+  'Downtown',
+  'El Gouna',
+  'Giza',
+  'Heliopolis',
+  'Maadi',
+  'Nasr City',
+  'New Cairo',
+  'North Coast',
+  'Sheikh Zayed',
+  'Smart Village',
+  'Zamalek',
 ];
 
 const AVAILABLE_FEATURES = [
@@ -48,6 +58,10 @@ const AVAILABLE_FEATURES = [
 ];
 
 const FEATURE_ICONS: Record<string, React.ReactNode> = {
+  Parking: <CarFront size={17} />,
+  Security: <ShieldCheck size={17} />,
+  AirConditioning: <Snowflake size={17} />,
+  Gym: <Dumbbell size={17} />,
   'Private Garden': <Trees size={17} />,
   'Swimming Pool': <Waves size={17} />,
   Balcony: <PanelsTopLeft size={17} />,
@@ -88,6 +102,8 @@ const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   longitude,
   onLocationSelect,
 }) => {
+  const { i18n } = useTranslation();
+  const isRTL = i18n.dir() === 'rtl';
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
@@ -189,7 +205,7 @@ const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         <div className="flex items-center gap-2">
           <MapPin size={17} className="text-blue-600" />
           <span className="text-sm font-bold text-slate-700">
-            Choose property location
+            {isRTL ? 'اختر موقع العقار' : 'Choose property location'}
           </span>
         </div>
 
@@ -210,8 +226,9 @@ const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
           className="mt-0.5 shrink-0 text-blue-600"
         />
         <p className="text-xs leading-relaxed text-slate-600">
-          اضغط على الخريطة لتحديد موقع العقار، أو اسحب العلامة الزرقاء
-          لتعديل الموقع. يمكنك أيضًا إدخال الإحداثيات يدويًا بالأسفل.
+          {isRTL
+            ? 'اضغط على الخريطة لتحديد موقع العقار، أو اسحب العلامة الزرقاء لتعديل الموقع. يمكنك أيضًا إدخال الإحداثيات يدويًا بالأسفل.'
+            : 'Click on the map to pin the property location, or drag the blue marker to adjust it. You can also enter coordinates manually below.'}
         </p>
       </div>
     </div>

@@ -94,3 +94,27 @@ export function useUploadPropertyImages() {
     },
   });
 }
+
+export function useSetPrimaryPropertyImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ publicId, imageId }: { publicId: string; imageId: string }) =>
+      propertiesApi.setPrimaryImage(publicId, imageId),
+    onSuccess: (_, { publicId }) => {
+      queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+    },
+  });
+}
+
+export function useDeletePropertyImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ publicId, imageId }: { publicId: string; imageId: string }) =>
+      propertiesApi.deleteImage(publicId, imageId),
+    onSuccess: (_, { publicId }) => {
+      queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+    },
+  });
+}

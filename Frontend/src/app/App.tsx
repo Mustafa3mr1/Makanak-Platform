@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ToastProvider } from '@/shared/ui/ToastContext';
+import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { router } from './router';
 
@@ -40,7 +41,9 @@ export const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <AuthQueryCacheSync />
       <ToastProvider>
-        <RouterProvider router={router} />
+        <ErrorBoundary>
+          <RouterProvider router={router} />
+        </ErrorBoundary>
       </ToastProvider>
     </QueryClientProvider>
   );

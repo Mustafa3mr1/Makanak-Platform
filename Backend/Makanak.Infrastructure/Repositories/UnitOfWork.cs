@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
+using Makanak.Domain.Exceptions;
 using Makanak.Infrastructure.Data;
 using Makanak.Infrastructure.Repositories;
 
@@ -31,7 +32,24 @@ public sealed class UnitOfWork : IUnitOfWork
         => _users ??= new UserRepository(_context);
 
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        => await _context.SaveChangesAsync(cancellationToken);
+    {
+        try
+        {
+            return await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException?.Message.Contains("IX_AspNetUsers_PhoneNumber", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            throw new DuplicatePhoneNumberException();
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException?.Message.Contains("IX_Offers_Active_Property_Seeker", StringComparison.OrdinalIgnoreCase) == true ||
+            ex.InnerException?.Message.Contains("2601", StringComparison.Ordinal) == true ||
+            ex.InnerException?.Message.Contains("2627", StringComparison.Ordinal) == true)
+        {
+            throw new DuplicateActiveOfferException();
+        }
+    }
 
     public async Task<IDbTransactionProxy> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {

@@ -3,7 +3,7 @@ import L from 'leaflet';
 import { useTranslation } from 'react-i18next';
 import { MapPin } from 'lucide-react';
 import { formatEgp } from '@/shared/lib/formatters';
-import { defaultMarkerIcon } from '../utils/mapHelpers';
+import { defaultMarkerIcon, escapeHtml } from '../utils/mapHelpers';
 
 export interface PropertyMapProps {
   latitude?: number | null;
@@ -55,11 +55,15 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
 
     const marker = L.marker([latitude!, longitude!], { icon: defaultMarkerIcon }).addTo(map);
 
+    const safeTitle = escapeHtml(title || '');
+    const safeAddress = escapeHtml(address || '');
+    const safePrice = price != null ? escapeHtml(formatEgp(price, i18n.language)) : null;
+
     const popupContent = `
       <div style="font-family: inherit; font-size: 13px; min-width: 140px;">
-        <strong style="color: #0F172A; display: block; margin-bottom: 2px;">${title || ''}</strong>
-        ${price != null ? `<span style="color: #3B82F6; font-weight: 700; display: block; margin-bottom: 4px;">${formatEgp(price, i18n.language)}</span>` : ''}
-        ${address ? `<span style="color: #64748B; font-size: 11px;">${address}</span>` : ''}
+        <strong style="color: #0F172A; display: block; margin-bottom: 2px;">${safeTitle}</strong>
+        ${safePrice != null ? `<span style="color: #3B82F6; font-weight: 700; display: block; margin-bottom: 4px;">${safePrice}</span>` : ''}
+        ${safeAddress ? `<span style="color: #64748B; font-size: 11px;">${safeAddress}</span>` : ''}
       </div>
     `;
 

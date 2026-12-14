@@ -1,4 +1,4 @@
-﻿using Makanak.Application.Common.Models;
+using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Admin;
 using Makanak.Application.DTOs.Offers;
 using Makanak.Domain.Entities;
@@ -16,6 +16,7 @@ public interface IOfferRepository
     Task<Offer?> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default);
     Task<Offer?> GetByPublicIdWithDetailsAsync(Guid publicId, CancellationToken cancellationToken = default);
     Task<bool> HasActiveOfferAsync(long propertyId, long seekerId, CancellationToken cancellationToken = default);
+    Task<int> CountPendingOffersBySeekerAsync(long seekerId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Offer>> GetPendingOffersByPropertyIdAsync(long propertyId, long excludeOfferId, CancellationToken cancellationToken = default);
     Task<PagedResult<OfferListItemDto>> GetSeekerOffersAsync(long seekerId, OfferStatus? statusFilter, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<PagedResult<OfferListItemDto>> GetOwnerIncomingOffersAsync(long ownerId, OfferStatus? statusFilter, Guid? propertyPublicId, int page, int pageSize, CancellationToken cancellationToken = default);

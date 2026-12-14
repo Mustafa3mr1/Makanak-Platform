@@ -83,7 +83,7 @@ public class PropertiesController : ControllerBase
     /// Supports optional status filter and pagination.
     /// </summary>
     [HttpGet("mine")]
-    [Authorize]
+    [Authorize(Roles = "Owner")]
     [ProducesResponseType(typeof(PagedResult<PropertyListItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetMyProperties(
@@ -102,7 +102,7 @@ public class PropertiesController : ControllerBase
     /// Only authenticated users (Owners) may create listings.
     /// </summary>
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = "Owner")]
     [ProducesResponseType(typeof(PropertyDetailsDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -126,7 +126,7 @@ public class PropertiesController : ControllerBase
     /// Validates RowVersion for optimistic concurrency (returns 409 on conflict).
     /// </summary>
     [HttpPut("{publicId:guid}")]
-    [Authorize]
+    [Authorize(Roles = "Owner")]
     [ProducesResponseType(typeof(PropertyDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -153,7 +153,7 @@ public class PropertiesController : ControllerBase
     /// Preserves audit logs and negotiation history.
     /// </summary>
     [HttpDelete("{publicId:guid}")]
-    [Authorize]
+    [Authorize(Roles = "Owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -171,7 +171,7 @@ public class PropertiesController : ControllerBase
     /// Content-type and magic bytes are verified.
     /// </summary>
     [HttpPost("{publicId:guid}/images")]
-    [Authorize]
+    [Authorize(Roles = "Owner")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(IReadOnlyList<PropertyImageItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -194,28 +194,38 @@ public class PropertiesController : ControllerBase
 
         var validatedFiles = new List<(Stream Stream, string Extension)>();
 
-        foreach (var file in files)
+        try
         {
-            if (file.Length == 0)
-                throw new DomainException("File cannot be empty.", "validation_failed");
+            foreach (var file in files)
+            {
+                if (file.Length == 0)
+                    throw new DomainException("File cannot be empty.", "validation_failed");
 
-            if (file.Length > MaxImageSizeBytes)
-                throw new DomainException($"File '{file.FileName}' exceeds the maximum allowed size of 5 MB.", "validation_failed");
+                if (file.Length > MaxImageSizeBytes)
+                    throw new DomainException($"File '{file.FileName}' exceeds the maximum allowed size of 5 MB.", "validation_failed");
 
-            var ext = ValidateAndGetExtension(file);
-            validatedFiles.Add((file.OpenReadStream(), ext));
+                var ext = ValidateAndGetExtension(file);
+                validatedFiles.Add((file.OpenReadStream(), ext));
+            }
+
+            var ownerInternalId = _currentUserService.GetCurrentUserId();
+            var result = await _propertyService.AddImagesAsync(publicId, validatedFiles, ownerInternalId, cancellationToken);
+            return Ok(result);
         }
-
-        var ownerInternalId = _currentUserService.GetCurrentUserId();
-        var result = await _propertyService.AddImagesAsync(publicId, validatedFiles, ownerInternalId, cancellationToken);
-        return Ok(result);
+        finally
+        {
+            foreach (var validatedFile in validatedFiles)
+            {
+                validatedFile.Stream.Dispose();
+            }
+        }
     }
 
     /// <summary>
     /// Sets a specific image as the primary image of the property.
     /// </summary>
     [HttpPut("{publicId:guid}/images/{imageId:guid}/primary")]
-    [Authorize]
+    [Authorize(Roles = "Owner")]
     [ProducesResponseType(typeof(PropertyImageItemDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -234,7 +244,7 @@ public class PropertiesController : ControllerBase
     /// If the primary image is deleted, another image is automatically promoted.
     /// </summary>
     [HttpDelete("{publicId:guid}/images/{imageId:guid}")]
-    [Authorize]
+    [Authorize(Roles = "Owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -251,7 +261,8 @@ public class PropertiesController : ControllerBase
     private static string ValidateAndGetExtension(IFormFile file)
     {
         var allowedContentTypes = new[] { "image/jpeg", "image/png", "image/webp" };
-        if (!allowedContentTypes.Contains(file.ContentType.ToLowerInvariant()))
+        var contentType = file.ContentType?.ToLowerInvariant();
+        if (string.IsNullOrEmpty(contentType) || !allowedContentTypes.Contains(contentType))
         {
             throw new DomainException($"Unsupported content-type '{file.ContentType}'. Allowed types: JPEG, PNG, WebP.", "validation_failed");
         }

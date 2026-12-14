@@ -60,3 +60,20 @@
     background: #94A3B8;
   }
 }
+
+@page {
+  margin: 14mm;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  header,
+  nav,
+  aside,
+  footer {
+    display: none !important;
+  }
+}

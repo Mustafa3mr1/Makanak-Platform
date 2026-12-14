@@ -9,6 +9,8 @@ import {
   MapPin,
   ArrowUpLeft,
   ImageOff,
+  Heart,
+  Scale,
 } from 'lucide-react';
 
 import type { PropertyListItemDto } from '@/shared/api/types';
@@ -17,6 +19,8 @@ import { Card } from '@/shared/ui/Card';
 import { formatEgp, formatArea } from '@/shared/lib/formatters';
 import { getPropertyStatusBadge, getListingTypeBadge } from '../utils';
 import { getImageUrl } from '@/shared/api/env';
+import { usePropertyToolsStore } from '../store/propertyToolsStore';
+import { useOptionalToast } from '@/shared/ui/ToastContext';
 
 export interface PropertyCardProps {
   property: PropertyListItemDto;
@@ -32,6 +36,15 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   const { t, i18n } = useTranslation();
 
   const isRTL = i18n.dir() === 'rtl';
+  const toast = useOptionalToast();
+  const isFavorite = usePropertyToolsStore((s) =>
+    s.favorites.some((p) => p.publicId === property.publicId)
+  );
+  const isCompared = usePropertyToolsStore((s) =>
+    s.compareList.some((p) => p.publicId === property.publicId)
+  );
+  const toggleFavorite = usePropertyToolsStore((s) => s.toggleFavorite);
+  const toggleCompare = usePropertyToolsStore((s) => s.toggleCompare);
 
   const [imgSrc, setImgSrc] = useState(
     getImageUrl(property.primaryImageUrl) || FALLBACK_IMAGE
@@ -110,6 +123,53 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
             >
               {statusBadge.label}
             </Badge>
+          </div>
+
+          {/* Quick Favorite & Compare Actions */}
+          <div className="absolute bottom-3 end-3 z-10 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleFavorite(property);
+              }}
+              aria-label={isRTL ? 'حفظ في المفضلة' : 'Save to favorites'}
+              title={isRTL ? 'حفظ في المفضلة' : 'Save to favorites'}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md shadow transition-all ${
+                isFavorite
+                  ? 'border-rose-500 bg-rose-500 text-white'
+                  : 'border-white/40 bg-white/90 text-slate-700 hover:bg-white hover:text-rose-500'
+              }`}
+            >
+              <Heart size={15} className={isFavorite ? 'fill-white' : ''} />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const status = toggleCompare(property);
+                if (status === 'full') {
+                  toast?.warning(
+                    isRTL ? 'الحد الأقصى 3 عقارات' : 'Compare Limit',
+                    isRTL
+                      ? 'يمكنك مقارنة 3 عقارات كحد أقصى في نفس الوقت.'
+                      : 'You can compare up to 3 properties at a time.'
+                  );
+                }
+              }}
+              aria-label={isRTL ? 'إضافة للمقارنة' : 'Compare property'}
+              title={isRTL ? 'إضافة للمقارنة' : 'Compare property'}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md shadow transition-all ${
+                isCompared
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-white/40 bg-white/90 text-slate-700 hover:bg-white hover:text-blue-600'
+              }`}
+            >
+              <Scale size={15} />
+            </button>
           </div>
 
           {/* Image Bottom Accent */}

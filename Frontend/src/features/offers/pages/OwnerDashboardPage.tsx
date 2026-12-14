@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -25,6 +25,7 @@ import { OfferCard } from '@/features/offers/components/OfferCard';
 
 export const OwnerDashboardPage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { user } = useAuthStore();
 
   const { data: stats, isLoading: statsLoading } = useQuery({
@@ -32,7 +33,12 @@ export const OwnerDashboardPage: React.FC = () => {
     queryFn: () => dashboardApi.getOwnerDashboard(),
   });
 
-  const { data: offersData, isLoading: offersLoading } = useIncomingOffers(1, 5);
+  const {
+    data: offersData,
+    isLoading: offersLoading,
+    isError: offersError,
+    refetch: refetchOffers,
+  } = useIncomingOffers(1, 5);
   const incomingOffers = offersData?.items || [];
 
   return (
@@ -64,30 +70,32 @@ export const OwnerDashboardPage: React.FC = () => {
       {/* Metrics Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: t('dashboard.totalProperties'), value: stats?.totalProperties, icon: Building2, iconClass: 'bg-blue-50 text-primary', valueClass: 'text-text-primary' },
-          { label: t('dashboard.availableProperties'), value: stats?.availableProperties, icon: CheckCircle2, iconClass: 'bg-success-soft text-success', valueClass: 'text-success-text' },
-          { label: t('dashboard.pendingOffers'), value: stats?.pendingOffers, icon: Clock, iconClass: 'bg-warning-soft text-warning-text', valueClass: 'text-warning-text' },
-          { label: t('dashboard.totalOffers'), value: stats?.totalOffers, icon: Inbox, iconClass: 'bg-purple-50 text-purple-600', valueClass: 'text-purple-600' },
-          { label: t('dashboard.acceptedOffers'), value: stats?.acceptedDeals, icon: TrendingUp, iconClass: 'bg-emerald-50 text-emerald-600', valueClass: 'text-emerald-600' },
-          { label: t('dashboard.soldProperties'), value: stats?.soldProperties, icon: Home, iconClass: 'bg-indigo-50 text-indigo-600', valueClass: 'text-indigo-600' },
-          { label: t('dashboard.rentedProperties'), value: stats?.rentedProperties, icon: Key, iconClass: 'bg-cyan-50 text-cyan-600', valueClass: 'text-cyan-600' },
-          { label: t('dashboard.rejectedOffers'), value: stats?.rejectedOffers, icon: XCircle, iconClass: 'bg-rose-50 text-rose-600', valueClass: 'text-rose-600' },
+          { to: '/owner/properties', label: t('dashboard.totalProperties'), value: stats?.totalProperties, icon: Building2, iconClass: 'bg-blue-50 text-primary', valueClass: 'text-text-primary' },
+          { to: '/owner/properties?status=Available', label: t('dashboard.availableProperties'), value: stats?.availableProperties, icon: CheckCircle2, iconClass: 'bg-success-soft text-success', valueClass: 'text-success-text' },
+          { to: '/owner/offers?status=Pending', label: t('dashboard.pendingOffers'), value: stats?.pendingOffers, icon: Clock, iconClass: 'bg-warning-soft text-warning-text', valueClass: 'text-warning-text' },
+          { to: '/owner/offers', label: t('dashboard.totalOffers'), value: stats?.totalOffers, icon: Inbox, iconClass: 'bg-purple-50 text-purple-600', valueClass: 'text-purple-600' },
+          { to: '/owner/offers?status=Accepted', label: t('dashboard.acceptedOffers'), value: stats?.acceptedDeals, icon: TrendingUp, iconClass: 'bg-emerald-50 text-emerald-600', valueClass: 'text-emerald-600' },
+          { to: '/owner/properties?status=Sold&listingType=Sale', label: t('dashboard.soldProperties'), value: stats?.soldProperties, icon: Home, iconClass: 'bg-indigo-50 text-indigo-600', valueClass: 'text-indigo-600' },
+          { to: '/owner/properties?status=Sold&listingType=Rent', label: t('dashboard.rentedProperties'), value: stats?.rentedProperties, icon: Key, iconClass: 'bg-cyan-50 text-cyan-600', valueClass: 'text-cyan-600' },
+          { to: '/owner/offers?status=Rejected', label: t('dashboard.rejectedOffers'), value: stats?.rejectedOffers, icon: XCircle, iconClass: 'bg-rose-50 text-rose-600', valueClass: 'text-rose-600' },
         ].map((metric) => {
           const Icon = metric.icon;
           return (
-            <Card key={metric.label} className="p-4 border border-line bg-surface flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${metric.iconClass}`}>
-                <Icon className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[11px] text-text-secondary uppercase font-semibold block">
-                  {metric.label}
-                </span>
-                <span className={`text-xl font-bold ${metric.valueClass}`}>
-                  {statsLoading ? '—' : metric.value ?? 0}
-                </span>
-              </div>
-            </Card>
+            <Link key={metric.label} to={metric.to} className="block group">
+              <Card className="p-4 border border-line bg-surface flex items-center gap-3 transition-all hover:border-primary/40 hover:shadow-hover hover:-translate-y-0.5 cursor-pointer">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${metric.iconClass}`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[11px] text-text-secondary uppercase font-semibold block">
+                    {metric.label}
+                  </span>
+                  <span className={`text-xl font-bold ${metric.valueClass}`}>
+                    {statsLoading ? '—' : metric.value ?? 0}
+                  </span>
+                </div>
+              </Card>
+            </Link>
           );
         })}
       </div>
@@ -120,17 +128,28 @@ export const OwnerDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {!offersLoading && incomingOffers.length === 0 && (
+        {!offersLoading && offersError && (
+          <Card className="p-6 text-center space-y-3 border border-error/20 bg-surface">
+            <p className="text-sm font-medium text-error-text">
+              {t('common.errorOccurred')}
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => refetchOffers()}>
+              {t('common.retry', 'Retry')}
+            </Button>
+          </Card>
+        )}
+
+        {!offersLoading && !offersError && incomingOffers.length === 0 && (
           <EmptyState
             icon={Inbox}
             title={t('dashboard.noIncomingOffersTitle')}
             description={t('dashboard.noIncomingOffersDesc')}
             actionLabel={t('nav.addProperty')}
-            onAction={() => (window.location.href = '/owner/properties/new')}
+            onAction={() => navigate('/owner/properties/new')}
           />
         )}
 
-        {!offersLoading && incomingOffers.length > 0 && (
+        {!offersLoading && !offersError && incomingOffers.length > 0 && (
           <div className="space-y-3">
             {incomingOffers.map((offer) => (
               <OfferCard

@@ -95,6 +95,31 @@ public class AuthValidationTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
+    [Theory]
+    [InlineData("01012345678")]
+    [InlineData("+201012345678")]
+    [InlineData("+20 155 123 4567")]
+    [InlineData("00201212345678")]
+    public void UpdateProfile_WithValidEgyptianMobile_ShouldPass(string phone)
+    {
+        var request = new UpdateUserProfileRequestDto("Ahmed Ali", phone);
+        var result = _updateProfileValidator.TestValidate(request);
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("010123")]
+    [InlineData("01312345678")]
+    [InlineData("+15551234567")]
+    public void UpdateProfile_WithInvalidOrIncompleteEgyptianMobile_ShouldFail(string? phone)
+    {
+        var request = new UpdateUserProfileRequestDto("Ahmed Ali", phone);
+        var result = _updateProfileValidator.TestValidate(request);
+        result.ShouldHaveValidationErrorFor(x => x.PhoneNumber);
+    }
+
     [Fact]
     public void ApplicationUser_Create_ShouldInitializePropertiesCorrectly()
     {
@@ -116,5 +141,18 @@ public class AuthValidationTests
 
         Assert.Equal("Updated Name", user.FullName);
         Assert.Equal("+201000000000", user.PhoneNumber);
+    }
+
+    [Theory]
+    [InlineData("01012345678", "+201012345678")]
+    [InlineData("+201012345678", "+201012345678")]
+    [InlineData("00201012345678", "+201012345678")]
+    [InlineData("201012345678", "+201012345678")]
+    [InlineData("010 1234-5678", "+201012345678")]
+    [InlineData(null, null)]
+    [InlineData("   ", null)]
+    public void PhoneNumberNormalizer_ShouldNormalizeEgyptianFormats(string? raw, string? expected)
+    {
+        Assert.Equal(expected, Makanak.Domain.Common.PhoneNumberNormalizer.NormalizeEgyptianPhone(raw));
     }
 }

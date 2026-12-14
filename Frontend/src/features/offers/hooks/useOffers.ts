@@ -58,6 +58,10 @@ export function useOffer(publicId?: string) {
       return offersApi.getById(publicId);
     },
     enabled: !!publicId,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'Pending' || status === 'Countered' ? 15000 : false;
+    },
   });
 }
 

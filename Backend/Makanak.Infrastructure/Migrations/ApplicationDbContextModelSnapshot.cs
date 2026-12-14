@@ -107,6 +107,11 @@ namespace Makanak.Infrastructure.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_AspNetUsers_PhoneNumber")
+                        .HasFilter("[PhoneNumber] IS NOT NULL");
+
                     b.HasIndex("PublicId")
                         .IsUnique()
                         .HasDatabaseName("IX_AspNetUsers_PublicId");

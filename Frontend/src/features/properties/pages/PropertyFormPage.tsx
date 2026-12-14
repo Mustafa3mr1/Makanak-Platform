@@ -10,12 +10,15 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { Button } from '@/shared/ui/Button';
 import { useToast } from '@/shared/ui/ToastContext';
+import { formatApiError } from '@/shared/api/client';
 
 import {
   useProperty,
   useCreateProperty,
   useUpdateProperty,
   useUploadPropertyImages,
+  useSetPrimaryPropertyImage,
+  useDeletePropertyImage,
 } from '@/features/properties/hooks/useProperties';
 
 import {
@@ -29,7 +32,7 @@ import { PropertyFormStep3Photos } from '../components/PropertyFormStep3Photos';
 const propertySchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters'),
   description: z.string().optional().default(''),
-  price: z.number().min(1, 'Price must be greater than 0'),
+  price: z.number().min(1, 'Price must be greater than 0').max(1_000_000_000, 'Price is too high'),
   listingType: z.enum(['Sale', 'Rent']),
   propertyType: z.enum([
     'Apartment',
@@ -40,16 +43,16 @@ const propertySchema = z.object({
   ]),
   city: z.string().min(1, 'Please select a city'),
   address: z.string().min(3, 'Address is required'),
-  bedrooms: z.number().min(0),
-  bathrooms: z.number().min(0),
-  areaSqm: z.number().min(10, 'Area must be at least 10 m²'),
+  bedrooms: z.number().min(0).max(50),
+  bathrooms: z.number().min(0).max(50),
+  areaSqm: z.number().min(10, 'Area must be at least 10 m²').max(100_000),
 
   latitude: z.preprocess(
     (value) =>
       typeof value === 'number' && Number.isNaN(value)
         ? undefined
         : value,
-    z.number().optional()
+    z.number().min(-90, 'Latitude must be between -90 and 90').max(90, 'Latitude must be between -90 and 90').optional()
   ),
 
   longitude: z.preprocess(
@@ -57,7 +60,7 @@ const propertySchema = z.object({
       typeof value === 'number' && Number.isNaN(value)
         ? undefined
         : value,
-    z.number().optional()
+    z.number().min(-180, 'Longitude must be between -180 and 180').max(180, 'Longitude must be between -180 and 180').optional()
   ),
 
   features: z.array(z.string()).default([]),
@@ -75,6 +78,7 @@ export const PropertyFormPage: React.FC = () => {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [busyImageId, setBusyImageId] = useState<string | null>(null);
 
   const {
     data: existingProp,
@@ -84,6 +88,34 @@ export const PropertyFormPage: React.FC = () => {
   const createMutation = useCreateProperty();
   const updateMutation = useUpdateProperty();
   const uploadMutation = useUploadPropertyImages();
+  const setPrimaryImageMutation = useSetPrimaryPropertyImage();
+  const deleteImageMutation = useDeletePropertyImage();
+
+  const handleSetPrimaryExistingImage = async (imagePublicId: string) => {
+    if (!publicId) return;
+    try {
+      setBusyImageId(imagePublicId);
+      await setPrimaryImageMutation.mutateAsync({ publicId, imageId: imagePublicId });
+      showSuccess(t('property.primaryImage'));
+    } catch (err: unknown) {
+      showError(formatApiError(err, t('common.errorOccurred')));
+    } finally {
+      setBusyImageId(null);
+    }
+  };
+
+  const handleDeleteExistingImage = async (imagePublicId: string) => {
+    if (!publicId) return;
+    try {
+      setBusyImageId(imagePublicId);
+      await deleteImageMutation.mutateAsync({ publicId, imageId: imagePublicId });
+      showSuccess(t('property.deleteImage'));
+    } catch (err: unknown) {
+      showError(formatApiError(err, t('common.errorOccurred')));
+    } finally {
+      setBusyImageId(null);
+    }
+  };
 
   const form = useForm<PropertyFormData>({
     resolver: zodResolver(propertySchema),
@@ -191,11 +223,7 @@ export const PropertyFormPage: React.FC = () => {
     } catch (err: unknown) {
       console.error('Property submit error:', err);
 
-      const apiErr = err as { detail?: string };
-
-      showError(
-        apiErr?.detail || t('common.errorOccurred')
-      );
+      showError(formatApiError(err, t('common.errorOccurred')));
     }
   };
 
@@ -305,6 +333,9 @@ export const PropertyFormPage: React.FC = () => {
                 files={imageFiles}
                 onFilesChange={setImageFiles}
                 existingImages={existingProp?.images ?? []}
+                onSetPrimaryExistingImage={isEditMode && publicId ? handleSetPrimaryExistingImage : undefined}
+                onDeleteExistingImage={isEditMode && publicId ? handleDeleteExistingImage : undefined}
+                busyImageId={busyImageId}
               />
             )}
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Makanak.Domain.Common;
 using Makanak.Domain.Enums;
 
 namespace Makanak.Domain.Entities;
@@ -44,14 +45,14 @@ public class ApplicationUser : IdentityUser<long>
             NormalizedUserName = email.ToUpperInvariant(),
             FullName = fullName,
             UserType = userType,
-            PhoneNumber = phoneNumber
+            PhoneNumber = PhoneNumberNormalizer.NormalizeEgyptianPhone(phoneNumber)
         };
     }
 
     public void UpdateProfile(string fullName, string? phoneNumber)
     {
         FullName = fullName;
-        PhoneNumber = phoneNumber;
+        PhoneNumber = PhoneNumberNormalizer.NormalizeEgyptianPhone(phoneNumber);
     }
 
     /// <summary>

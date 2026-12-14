@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Calendar, Phone } from 'lucide-react';
 import type { OfferHandoffRequestDto } from '@/shared/api/types';
@@ -34,9 +34,13 @@ export const OwnerHandoffModal: React.FC<OwnerHandoffModalProps> = ({
   const [contactInfo, setContactInfo] = useState('');
   const [handoffNote, setHandoffNote] = useState('');
   const [contactError, setContactError] = useState<string | null>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!justOpened) return;
+
     setHasFlexibleSchedule(initialValues?.hasFlexibleSchedule ?? false);
     setViewingSchedule(initialValues?.viewingSchedule ?? '');
     setContactInfo(initialValues?.contactInfo ?? defaultPhone ?? '');
@@ -49,6 +53,17 @@ export const OwnerHandoffModal: React.FC<OwnerHandoffModalProps> = ({
     const trimmedContact = contactInfo.trim();
     if (!trimmedContact) {
       setContactError(t('handoff.contactInfoRequired'));
+      return;
+    }
+
+    const normalizedContact = trimmedContact.replace(/[\s-]+/g, '');
+    if (!/^(?:(?:\+|00)?20|0)1[0125]\d{8}$/.test(normalizedContact)) {
+      const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
+      setContactError(
+        isRTL
+          ? 'يرجى إدخال رقم موبايل مصري صحيح (مثل 01012345678 أو +201012345678).'
+          : 'Please enter a valid Egyptian mobile number (e.g., 01012345678 or +201012345678).'
+      );
       return;
     }
 

@@ -197,6 +197,14 @@
     "Sheikh Zayed": "Sheikh Zayed",
     "Smart Village": "Smart Village"
   },
+  "features": {
+    "Parking": "Parking",
+    "Security": "24/7 Security",
+    "Balcony": "Balcony",
+    "Elevator": "Elevator",
+    "AirConditioning": "Air Conditioning",
+    "Gym": "Gym"
+  },
   "negotiation": {
     "roundOf": "Round {{current}} of {{max}}",
     "initialOffer": "Initial Offer",

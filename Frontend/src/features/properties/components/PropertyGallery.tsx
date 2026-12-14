@@ -68,8 +68,12 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({
           alt={`${title} - view ${activeIndex + 1}`}
           loading="eager"
           onLoad={() => setActiveLoaded(true)}
-          onError={() => {
-            setActiveLoaded(false);
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (img.src !== FALLBACK_IMAGE) {
+              img.src = FALLBACK_IMAGE;
+            }
+            setActiveLoaded(true);
           }}
           className={`w-full h-full object-cover transition-opacity duration-300 ${
             activeLoaded ? 'opacity-100' : 'opacity-0'

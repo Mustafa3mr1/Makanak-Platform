@@ -9,9 +9,12 @@ import {
   Building2,
   Menu,
   X,
+  Heart,
 } from 'lucide-react';
 
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { usePropertyToolsStore } from '@/features/properties/store/propertyToolsStore';
+import { NotificationBell } from '@/features/offers/components/NotificationBell';
 import { useRtl } from '@/shared/hooks/useRtl';
 import { Button } from '../Button';
 
@@ -20,6 +23,7 @@ export const Navbar: React.FC = () => {
 
   const { user, isAuthenticated, logout } = useAuthStore();
   const { toggleLanguage, currentLanguage } = useRtl();
+  const favoritesCount = usePropertyToolsStore((s) => s.favorites.length);
 
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -123,14 +127,30 @@ export const Navbar: React.FC = () => {
             >
               <Globe size={16} />
               <span>
-                {currentLanguage === 'ar' ? 'English' : 'العربية'}
+                {currentLanguage.startsWith('ar') ? 'English' : 'العربية'}
               </span>
             </button>
+
+            {/* Favorites Link */}
+            <Link
+              to="/favorites"
+              title={currentLanguage.startsWith('ar') ? 'المفضلة' : 'Favorites'}
+              aria-label={currentLanguage.startsWith('ar') ? 'المفضلة' : 'Favorites'}
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+            >
+              <Heart size={17} className={favoritesCount > 0 ? 'fill-rose-500 text-rose-500' : ''} />
+              {favoritesCount > 0 && (
+                <span className="absolute -top-1 -end-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white shadow">
+                  {favoritesCount > 9 ? '9+' : favoritesCount}
+                </span>
+              )}
+            </Link>
 
             <div className="h-8 w-px bg-slate-200" />
 
             {isAuthenticated && user ? (
               <div className="flex items-center gap-3">
+                <NotificationBell />
 
                 <Link to={getDashboardPath()}>
                   <Button

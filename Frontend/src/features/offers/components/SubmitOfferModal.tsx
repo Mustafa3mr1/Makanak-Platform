@@ -78,6 +78,38 @@ export const SubmitOfferModal: React.FC<SubmitOfferModalProps> = ({
       return;
     }
 
+    if (validation.value > 1_000_000_000) {
+      const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
+      setError(
+        isRTL
+          ? 'السعر المدخل كبير جداً (الحد الأقصى 1,000,000,000 ج.م).'
+          : 'Offer price cannot exceed 1,000,000,000 EGP.'
+      );
+      return;
+    }
+
+    if (property.price && validation.value < property.price * 0.5) {
+      const minPriceFormatted = formatEgp(Math.ceil(property.price * 0.5), i18n.language);
+      const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
+      setError(
+        isRTL
+          ? `يجب ألا يقل العرض المبدئي عن 50% من السعر المطلوب (${minPriceFormatted}).`
+          : `Initial offer must be at least 50% of the asking price (${minPriceFormatted}).`
+      );
+      return;
+    }
+
+    if (property.price && validation.value > property.price) {
+      const maxPriceFormatted = formatEgp(property.price, i18n.language);
+      const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
+      setError(
+        isRTL
+          ? `لا يمكن أن يتجاوز العرض السعر المطلوب للعقار (${maxPriceFormatted}).`
+          : `Initial offer cannot exceed the asking price (${maxPriceFormatted}).`
+      );
+      return;
+    }
+
     if (!property.publicId) {
       setError(t('common.errorOccurred'));
       return;

@@ -4,9 +4,8 @@ using Makanak.Application.DTOs.Offers;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
 using Makanak.Domain.Exceptions;
-using Microsoft.EntityFrameworkCore;
 
-namespace Makanak.Infrastructure.Services;
+namespace Makanak.Application.Services;
 
 /// <summary>
 /// Negotiation service orchestrating offer workflows with transactional consistency.
@@ -36,6 +35,19 @@ public sealed class NegotiationService : INegotiationService
         // Rule: Offers are only allowed on Available properties
         property.EnsureIsAvailable();
 
+        // Rule: Initial offer must be at least 50% of the property asking price
+        var minAllowedPrice = Math.Round(property.Price * 0.5m, 2);
+        if (request.InitialPrice < minAllowedPrice)
+        {
+            throw new InvalidOfferOperationException(
+                $"Initial offer price must be at least 50% of the asking price ({minAllowedPrice:N0} EGP).");
+        }
+        if (request.InitialPrice > property.Price)
+        {
+            throw new InvalidOfferOperationException(
+                $"Initial offer price cannot exceed the asking price ({property.Price:N0} EGP).");
+        }
+
         // Rule: A seeker may not offer on their own property
         if (property.OwnerId == seekerInternalId)
         {
@@ -47,6 +59,13 @@ public sealed class NegotiationService : INegotiationService
         if (hasActiveOffer)
         {
             throw new DuplicateActiveOfferException();
+        }
+
+        // Rule: Maximum 5 simultaneous Pending offers awaiting owner response per seeker
+        int pendingOffersCount = await _unitOfWork.Offers.CountPendingOffersBySeekerAsync(seekerInternalId, cancellationToken);
+        if (pendingOffersCount >= Offer.MaxPendingOffersPerSeeker)
+        {
+            throw new PendingOfferLimitExceededException(Offer.MaxPendingOffersPerSeeker);
         }
 
         var offer = Offer.Create(property.Id, seekerInternalId, request.InitialPrice);
@@ -93,10 +112,25 @@ public sealed class NegotiationService : INegotiationService
             throw new NotFoundException($"Offer '{offerPublicId}' was not found.");
         }
 
-        // Check if property is sold
+        // Check if property is sold or hidden
         if (offer.Property.Status == PropertyStatus.Sold)
         {
             throw new PropertyUnavailableException("Cannot counter an offer on a sold property.");
+        }
+        if (offer.Property.IsHidden)
+        {
+            throw new PropertyUnavailableException("Cannot counter an offer on a hidden property.");
+        }
+
+        if (request.CounterPrice <= offer.InitialPrice)
+        {
+            throw new InvalidOfferOperationException(
+                $"Counter offer price must be greater than the seeker's initial offer ({offer.InitialPrice:N0} EGP).");
+        }
+        if (request.CounterPrice > offer.Property.Price)
+        {
+            throw new InvalidOfferOperationException(
+                $"Counter offer price cannot exceed the property asking price ({offer.Property.Price:N0} EGP).");
         }
 
         // Invariant: Counter enforces max rounds (<= 2)
@@ -136,9 +170,8 @@ public sealed class NegotiationService : INegotiationService
             throw new NotFoundException($"Offer '{offerPublicId}' was not found.");
         }
 
-        // Allowed role matrix check
         string role = isOwner ? "Owner" : "Seeker";
-        var allowedActions = offer.GetAllowedActions(role, offer.Property.Status, offer.Property.IsDeleted);
+        var allowedActions = offer.GetAllowedActions(role, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden);
         if (!allowedActions.Contains("accept"))
         {
             throw new ForbiddenActionException($"You are not permitted to accept this offer in its current state ('{offer.Status}').");
@@ -269,7 +302,7 @@ public sealed class NegotiationService : INegotiationService
         }
 
         string role = isOwner ? "Owner" : "Seeker";
-        var allowedActions = offer.GetAllowedActions(role, offer.Property.Status, offer.Property.IsDeleted);
+        var allowedActions = offer.GetAllowedActions(role, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden);
         if (!allowedActions.Contains("reject"))
         {
             throw new ForbiddenActionException($"You are not permitted to reject this offer in its current state ('{offer.Status}').");
@@ -316,11 +349,11 @@ public sealed class NegotiationService : INegotiationService
             var currentToken = Convert.ToBase64String(offer.RowVersion);
             if (!string.Equals(currentToken, rowVersion, StringComparison.Ordinal))
             {
-                throw new DbUpdateConcurrencyException("Concurrency conflict: the offer has been modified by another process.");
+                throw new ConcurrencyConflictException("Concurrency conflict: the offer has been modified by another process.");
             }
         }
 
-        var allowedActions = offer.GetAllowedActions("Seeker", offer.Property.Status, offer.Property.IsDeleted);
+        var allowedActions = offer.GetAllowedActions("Seeker", offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden);
         if (!allowedActions.Contains("reject"))
         {
             throw new ForbiddenActionException($"You are not permitted to withdraw this offer in its current state ('{offer.Status}').");
@@ -397,7 +430,7 @@ public sealed class NegotiationService : INegotiationService
         bool isOwner = offer.Property.OwnerId == callerInternalId;
         string callerRole = isOwner ? "Owner" : "Seeker";
 
-        var allowedActions = offer.GetAllowedActions(callerRole, offer.Property.Status, offer.Property.IsDeleted);
+        var allowedActions = offer.GetAllowedActions(callerRole, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden);
 
         var counterparty = isOwner
             ? new OfferCounterpartyDto(offer.Seeker.PublicId, offer.Seeker.FullName)

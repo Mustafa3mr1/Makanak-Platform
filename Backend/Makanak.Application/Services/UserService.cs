@@ -1,23 +1,22 @@
-using Microsoft.AspNetCore.Identity;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.DTOs.Auth;
-using Makanak.Domain.Entities;
+using Makanak.Domain.Common;
 using Makanak.Domain.Exceptions;
 
-namespace Makanak.Infrastructure.Services;
+namespace Makanak.Application.Services;
 
 public sealed class UserService : IUserService
 {
-    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public UserService(UserManager<ApplicationUser> userManager)
+    public UserService(IUnitOfWork unitOfWork)
     {
-        _userManager = userManager;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<UserProfileDto> GetCurrentUserProfileAsync(long userId, CancellationToken cancellationToken = default)
     {
-        var user = await _userManager.FindByIdAsync(userId.ToString())
+        var user = await _unitOfWork.Users.GetByIdAsync(userId, cancellationToken)
             ?? throw new NotFoundException($"User with Id '{userId}' not found.");
 
         return new UserProfileDto(
@@ -33,17 +32,19 @@ public sealed class UserService : IUserService
         UpdateUserProfileRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var user = await _userManager.FindByIdAsync(userId.ToString())
+        var user = await _unitOfWork.Users.GetByIdAsync(userId, cancellationToken)
             ?? throw new NotFoundException($"User with Id '{userId}' not found.");
 
-        user.UpdateProfile(request.FullName.Trim(), request.PhoneNumber?.Trim());
-
-        var result = await _userManager.UpdateAsync(user);
-        if (!result.Succeeded)
+        var normalizedPhone = PhoneNumberNormalizer.NormalizeEgyptianPhone(request.PhoneNumber);
+        if (normalizedPhone is not null &&
+            await _unitOfWork.Users.ExistsByPhoneNumberAsync(normalizedPhone, userId, cancellationToken))
         {
-            var errors = string.Join("; ", result.Errors.Select(e => e.Description));
-            throw new DomainException($"Failed to update profile: {errors}", "validation_failed");
+            throw new DuplicatePhoneNumberException();
         }
+
+        user.UpdateProfile(request.FullName.Trim(), normalizedPhone);
+        _unitOfWork.Users.Update(user);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new UserProfileDto(
             user.PublicId,

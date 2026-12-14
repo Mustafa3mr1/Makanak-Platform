@@ -65,5 +65,20 @@ public sealed class UserRepository : IUserRepository
     {
         return await _context.Users.CountAsync(cancellationToken);
     }
+
+    public async Task<bool> ExistsByPhoneNumberAsync(
+        string normalizedPhoneNumber,
+        long? excludeUserId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Users
+            .AsNoTracking()
+            .AnyAsync(
+                u => u.PhoneNumber == normalizedPhoneNumber &&
+                     (!excludeUserId.HasValue || u.Id != excludeUserId.Value),
+                cancellationToken);
+    }
+
+    public void Update(ApplicationUser user) => _context.Users.Update(user);
 }
 

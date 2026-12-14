@@ -28,7 +28,7 @@ export const apiClient = axios.create({
 // Request Interceptor: Inject JWT Bearer Token.
 // Auth endpoints are excluded so a stale token from a previous session can never
 // be attached to a login/register call while switching accounts.
-const AUTH_ENDPOINT_PATTERN = /^\/api\/auth\//i;
+const AUTH_ENDPOINT_PATTERN = /^\/api\/auth\/(login|register)\b/i;
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
@@ -70,9 +70,16 @@ apiClient.interceptors.response.use(
       useAuthStore.getState().logout();
 
       if (typeof window !== 'undefined') {
-        const currentPath = window.location.pathname + window.location.search;
-        if (!currentPath.startsWith('/login') && !currentPath.startsWith('/register')) {
-          window.location.href = `/login?returnUrl=${encodeURIComponent(currentPath)}`;
+        const basePath = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+        const pathname = window.location.pathname;
+        const relativePathname =
+          basePath && pathname.startsWith(basePath)
+            ? pathname.slice(basePath.length) || '/'
+            : pathname;
+        const appPath = relativePathname + window.location.search;
+
+        if (!appPath.startsWith('/login') && !appPath.startsWith('/register')) {
+          window.location.href = `${basePath}/login?returnUrl=${encodeURIComponent(appPath)}`;
         }
       }
     }
@@ -80,3 +87,23 @@ apiClient.interceptors.response.use(
     return Promise.reject(new ApiError(status, code, detail, errors));
   }
 );
+
+export function formatApiError(err: unknown, fallback: string): string {
+  const apiErr = err as {
+    detail?: string;
+    message?: string;
+    errors?: Record<string, string[]>;
+  } | null;
+
+  if (apiErr?.errors) {
+    const fieldMessages = Object.values(apiErr.errors)
+      .flat()
+      .map((msg) => msg?.trim())
+      .filter((msg): msg is string => Boolean(msg));
+    if (fieldMessages.length > 0) {
+      return fieldMessages.join(' ');
+    }
+  }
+
+  return apiErr?.detail || apiErr?.message || fallback;
+}

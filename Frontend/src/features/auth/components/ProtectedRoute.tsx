@@ -12,13 +12,13 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
   const { isAuthenticated, user } = useAuthStore();
   const location = useLocation();
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     const returnUrl = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?returnUrl=${returnUrl}`} replace />;
   }
 
-  if (allowedRoles && allowedRoles.length > 0 && user?.userType) {
-    if (!allowedRoles.includes(user.userType)) {
+  if (allowedRoles && allowedRoles.length > 0) {
+    if (!user.userType || !allowedRoles.includes(user.userType)) {
       // Redirect to their respective authorized home dashboard
       const fallback =
         user.userType === 'Admin' ? '/admin' : user.userType === 'Owner' ? '/owner' : '/seeker';

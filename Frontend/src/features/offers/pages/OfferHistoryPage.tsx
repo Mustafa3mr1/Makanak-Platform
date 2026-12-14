@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MessageSquare, AlertTriangle } from 'lucide-react';
 import type { OfferStatus } from '@/shared/api/types';
@@ -10,11 +10,23 @@ import { Button } from '@/shared/ui/Button';
 import { useMyOffers } from '../hooks/useOffers';
 import { OfferCard } from '../components/OfferCard';
 
+const VALID_OFFER_STATUSES: OfferStatus[] = ['Pending', 'Countered', 'Accepted', 'Rejected'];
+
 export const OfferHistoryPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlStatus = searchParams.get('status') as OfferStatus | null;
+  const initialStatus: OfferStatus | 'All' =
+    urlStatus && VALID_OFFER_STATUSES.includes(urlStatus) ? urlStatus : 'All';
+
   const [page, setPage] = useState(1);
-  const [selectedStatus, setSelectedStatus] = useState<OfferStatus | 'All'>('All');
+  const [selectedStatus, setSelectedStatus] = useState<OfferStatus | 'All'>(initialStatus);
+
+  useEffect(() => {
+    setSelectedStatus(initialStatus);
+    setPage(1);
+  }, [initialStatus]);
 
   const statusFilter = selectedStatus === 'All' ? undefined : selectedStatus;
   const { data, isLoading, isError, refetch } = useMyOffers(page, 10, statusFilter);
@@ -55,6 +67,11 @@ export const OfferHistoryPage: React.FC = () => {
               onClick={() => {
                 setSelectedStatus(tab.value);
                 setPage(1);
+                if (tab.value === 'All') {
+                  setSearchParams({});
+                } else {
+                  setSearchParams({ status: tab.value });
+                }
               }}
               className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
                 isActive

@@ -189,36 +189,14 @@ export const mockPropertiesApi: PropertiesApi = {
   async deleteImage() {},
 };
 
-// Resilient wrapper: uses mock if flag is active OR gracefully falls back if network error in dev
+// Swappable wrapper: uses mock only when apiFlags.useMockProperties is explicitly true
 export const propertiesApi: PropertiesApi = {
   async list(params) {
-    if (apiFlags.useMockProperties) {
-      return mockPropertiesApi.list(params);
-    }
-    try {
-      return await httpPropertiesApi.list(params);
-    } catch (err: unknown) {
-      const error = err as { status?: number };
-      if (error?.status === 0 || error?.status === 404) {
-        return mockPropertiesApi.list(params);
-      }
-      throw err;
-    }
+    return apiFlags.useMockProperties ? mockPropertiesApi.list(params) : httpPropertiesApi.list(params);
   },
 
   async getById(publicId) {
-    if (apiFlags.useMockProperties) {
-      return mockPropertiesApi.getById(publicId);
-    }
-    try {
-      return await httpPropertiesApi.getById(publicId);
-    } catch (err: unknown) {
-      const error = err as { status?: number };
-      if (error?.status === 0 || error?.status === 404) {
-        return mockPropertiesApi.getById(publicId);
-      }
-      throw err;
-    }
+    return apiFlags.useMockProperties ? mockPropertiesApi.getById(publicId) : httpPropertiesApi.getById(publicId);
   },
 
   async create(dto) {

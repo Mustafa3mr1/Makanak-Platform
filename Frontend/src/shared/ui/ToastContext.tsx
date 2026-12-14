@@ -78,6 +78,8 @@ export const useToast = () => {
   return ctx;
 };
 
+export const useOptionalToast = () => useContext(ToastContext);
+
 const iconMap = {
   success: CheckCircle2,
   error: AlertCircle,
@@ -86,9 +88,9 @@ const iconMap = {
 };
 
 const colorMap = {
-  success: 'border-s-4 border-s-brand-success text-brand-success bg-white',
-  error: 'border-s-4 border-s-brand-error text-brand-error bg-white',
-  warning: 'border-s-4 border-s-brand-warning text-brand-warning bg-white',
+  success: 'border-s-4 border-s-success text-success-text bg-white',
+  error: 'border-s-4 border-s-error text-error-text bg-white',
+  warning: 'border-s-4 border-s-warning text-warning-text bg-white',
   info: 'border-s-4 border-s-primary text-primary bg-white',
 };
 
@@ -110,7 +112,7 @@ const ToastContainer: React.FC<{ toasts: ToastItem[]; onDismiss: (id: string) =>
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto p-4 rounded-xl shadow-card-hover border border-slate-100 flex items-start gap-3 animate-in slide-in-from-bottom-2 duration-200 ${colorMap[toast.type]}`}
+            className={`pointer-events-auto p-4 rounded-xl shadow-hover border border-slate-100 flex items-start gap-3 animate-in slide-in-from-bottom-2 duration-200 ${colorMap[toast.type]}`}
           >
             <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
             <div className="flex-1 min-w-0">

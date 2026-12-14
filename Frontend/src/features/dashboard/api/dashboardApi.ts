@@ -47,13 +47,7 @@ export const mockDashboardApi: DashboardApi = {
 export const dashboardApi: DashboardApi = {
   async getOwnerDashboard() {
     if (apiFlags.useMockDashboard) return mockDashboardApi.getOwnerDashboard();
-    try {
-      return await httpDashboardApi.getOwnerDashboard();
-    } catch (err: unknown) {
-      const error = err as { status?: number };
-      if (error?.status === 0 || error?.status === 404) return mockDashboardApi.getOwnerDashboard();
-      throw err;
-    }
+    return httpDashboardApi.getOwnerDashboard();
   },
 
   async getSeekerDashboard() {

@@ -73,6 +73,27 @@ export const CounterOfferModal: React.FC<CounterOfferModalProps> = ({
       return;
     }
 
+    if (validation.value > 1_000_000_000) {
+      const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
+      setError(
+        isRTL
+          ? 'السعر المدخل كبير جداً (الحد الأقصى 1,000,000,000 ج.م).'
+          : 'Offer price cannot exceed 1,000,000,000 EGP.'
+      );
+      return;
+    }
+
+    if (currentOfferPrice != null && validation.value <= currentOfferPrice) {
+      const minCounterFormatted = formatEgp(currentOfferPrice, i18n.language);
+      const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
+      setError(
+        isRTL
+          ? `يجب أن يكون العرض المقابل أعلى من عرض العميل المبدئي (${minCounterFormatted}).`
+          : `Counter offer must be greater than the seeker's initial offer (${minCounterFormatted}).`
+      );
+      return;
+    }
+
     try {
       submittingRef.current = true;
       setError(null);

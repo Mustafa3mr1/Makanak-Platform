@@ -26,6 +26,7 @@ import { Card } from '@/shared/ui/Card';
 import { useToast } from '@/shared/ui/ToastContext';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/authApi';
+import { formatApiError } from '@/shared/api/client';
 import { RolePicker } from '../components/RolePicker';
 
 // Mirrors the server rules in
@@ -72,7 +73,22 @@ export const RegisterPage: React.FC = () => {
           confirmPassword: z
             .string()
             .min(1, t('auth.confirmPasswordRequired')),
-          phoneNumber: z.string().optional(),
+          phoneNumber: z
+            .string()
+            .optional()
+            .refine(
+              (val) => {
+                if (!val || !val.trim()) return true;
+                const normalized = val.trim().replace(/[\s-]+/g, '');
+                return /^(?:(?:\+|00)?20|0)1[0125]\d{8}$/.test(normalized);
+              },
+              {
+                message:
+                  i18n.language?.startsWith('ar')
+                    ? 'يرجى إدخال رقم موبايل مصري صحيح (مثل 01012345678 أو +201012345678).'
+                    : 'Please enter a valid Egyptian mobile number (e.g., 01012345678 or +201012345678).',
+              }
+            ),
           userType: z.enum(['Owner', 'Seeker']),
         })
         .refine((data) => data.password === data.confirmPassword, {
@@ -143,16 +159,15 @@ export const RegisterPage: React.FC = () => {
       setAuth(res);
       showSuccess(t('common.success'), 'Account created successfully!');
 
-      if (returnUrl) {
-        navigate(decodeURIComponent(returnUrl), { replace: true });
+      if (returnUrl && returnUrl.startsWith('/')) {
+        navigate(returnUrl, { replace: true });
       } else if (data.userType === 'Owner') {
         navigate('/dashboard/owner', { replace: true });
       } else {
         navigate('/seeker', { replace: true });
       }
     } catch (err: unknown) {
-      const error = err as { detail?: string; message?: string };
-      setApiError(error.detail || error.message || 'Registration failed.');
+      setApiError(formatApiError(err, 'Registration failed.'));
     } finally {
       setIsLoading(false);
     }

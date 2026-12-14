@@ -5,7 +5,7 @@ using Makanak.Domain.Enums;
 using Makanak.Domain.Exceptions;
 using Makanak.Infrastructure.Data;
 using Makanak.Infrastructure.Repositories;
-using Makanak.Infrastructure.Services;
+using Makanak.Application.Services;
 using Xunit;
 
 namespace Makanak.Tests;

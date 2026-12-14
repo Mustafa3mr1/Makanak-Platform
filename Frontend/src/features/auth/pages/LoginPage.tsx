@@ -22,6 +22,7 @@ import { Card } from '@/shared/ui/Card';
 import { useToast } from '@/shared/ui/ToastContext';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/authApi';
+import { formatApiError } from '@/shared/api/client';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -71,8 +72,8 @@ export const LoginPage: React.FC = () => {
       setAuth(res);
       showSuccess(t('common.success'), 'Welcome back to Makanak!');
 
-      if (returnUrl) {
-        navigate(decodeURIComponent(returnUrl), { replace: true });
+      if (returnUrl && returnUrl.startsWith('/')) {
+        navigate(returnUrl, { replace: true });
       } else if (res.user?.userType === 'Admin') {
         navigate('/admin', { replace: true });
       } else if (res.user?.userType === 'Owner') {
@@ -81,12 +82,7 @@ export const LoginPage: React.FC = () => {
         navigate('/seeker', { replace: true });
       }
     } catch (err: unknown) {
-      const error = err as { detail?: string; message?: string };
-      setApiError(
-        error.detail ||
-        error.message ||
-        'Invalid email or password.'
-      );
+      setApiError(formatApiError(err, 'Invalid email or password.'));
     } finally {
       setIsLoading(false);
     }
@@ -159,11 +155,6 @@ export const LoginPage: React.FC = () => {
                   {isRTL
                     ? 'اكتشف العقارات، وتواصل مع الملاك، واعثر على المساحة المثالية لتبدأ فصلًا جديدًا من حياتك مع مكانك.'
                     : 'Discover properties, connect with owners, and find the perfect space for your next chapter with Makanak.'}
-                </p>
-
-                <p className="max-w-sm text-sm leading-7 text-white/75">
-                  Discover properties, connect with owners, and find the
-                  perfect space for your next chapter with Makanak.
                 </p>
 
                 <div className="mt-9 flex items-center gap-4 border-t border-white/20 pt-6">

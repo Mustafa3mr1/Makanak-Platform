@@ -25,10 +25,10 @@ export const AdminDashboardPage: React.FC = () => {
   const logs = logsPage?.items ?? [];
 
   const kpis = [
-    { label: t('admin.totalUsers'), value: stats?.totalUsers ?? 0, icon: Users, color: 'bg-blue-50 text-primary' },
-    { label: t('admin.activeListings'), value: stats?.activeListings ?? 0, icon: Building2, color: 'bg-success-soft text-success' },
-    { label: t('admin.totalOffers'), value: stats?.totalOffers ?? 0, icon: Inbox, color: 'bg-warning-soft text-warning-text' },
-    { label: t('admin.completedDeals'), value: stats?.completedDeals ?? 0, icon: CheckCircle2, color: 'bg-purple-50 text-purple-600' },
+    { to: '/admin/users', label: t('admin.totalUsers'), value: stats?.totalUsers ?? 0, icon: Users, color: 'bg-blue-50 text-primary' },
+    { to: '/admin/properties?status=Available', label: t('admin.activeListings'), value: stats?.activeListings ?? 0, icon: Building2, color: 'bg-success-soft text-success' },
+    { to: '/admin/logs', label: t('admin.totalOffers'), value: stats?.totalOffers ?? 0, icon: Inbox, color: 'bg-warning-soft text-warning-text' },
+    { to: '/admin/logs?status=Accepted', label: t('admin.completedDeals'), value: stats?.completedDeals ?? 0, icon: CheckCircle2, color: 'bg-purple-50 text-purple-600' },
   ];
 
   return (
@@ -56,15 +56,17 @@ export const AdminDashboardPage: React.FC = () => {
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label} className="p-4 border border-line bg-surface flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${kpi.color}`}>
-                <Icon className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[11px] text-text-secondary uppercase font-semibold block">{kpi.label}</span>
-                <span className="text-xl font-bold text-text-primary">{statsLoading ? '—' : kpi.value}</span>
-              </div>
-            </Card>
+            <Link key={kpi.label} to={kpi.to} className="block group">
+              <Card className="p-4 border border-line bg-surface flex items-center gap-3 transition-all hover:border-primary/40 hover:shadow-hover hover:-translate-y-0.5 cursor-pointer">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${kpi.color}`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[11px] text-text-secondary uppercase font-semibold block">{kpi.label}</span>
+                  <span className="text-xl font-bold text-text-primary">{statsLoading ? '—' : kpi.value}</span>
+                </div>
+              </Card>
+            </Link>
           );
         })}
       </div>

@@ -12,11 +12,11 @@ export const GuestRoute: React.FC<GuestRouteProps> = ({ children }) => {
 
   if (isAuthenticated && user) {
     const returnUrl = searchParams.get('returnUrl');
-    if (returnUrl) {
-      return <Navigate to={decodeURIComponent(returnUrl)} replace />;
-    }
     const defaultRoute =
       user.userType === 'Admin' ? '/admin' : user.userType === 'Owner' ? '/owner' : '/seeker';
+    if (returnUrl && returnUrl.startsWith('/')) {
+      return <Navigate to={returnUrl} replace />;
+    }
     return <Navigate to={defaultRoute} replace />;
   }
 

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -61,6 +62,30 @@ public static class DependencyInjection
                 ValidateLifetime = true,
                 ClockSkew = TimeSpan.Zero
             };
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async context =>
+                {
+                    var idClaim = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                    if (!long.TryParse(idClaim, out var userId))
+                    {
+                        context.Fail("Invalid user identifier claim.");
+                        return;
+                    }
+
+                    var db = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                    var isActive = await db.Users
+                        .AsNoTracking()
+                        .Where(u => u.Id == userId)
+                        .Select(u => (bool?)u.IsActive)
+                        .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                    if (isActive != true)
+                    {
+                        context.Fail("User account is inactive or no longer exists.");
+                    }
+                }
+            };
         });
 
         // Current user service + JWT generator
@@ -73,14 +98,10 @@ public static class DependencyInjection
 
         // Repositories are accessed solely through Unit of Work
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IUserRepository, UserRepository>();
 
-        // Application Services
-        services.AddScoped<INegotiationService, NegotiationService>();
-        services.AddScoped<IPropertyService, PropertyService>();
+        // Infrastructure Services (Application services are registered in Api/Program.cs)
         services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<IUserService, UserService>();
-        services.AddScoped<IDashboardService, DashboardService>();
-        services.AddScoped<IAdminService, AdminService>();
 
         return services;
     }

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Menu,
   X,
+  User,
 } from 'lucide-react';
 
 import { useAuthStore } from '@/features/auth/store/authStore';
@@ -142,6 +143,15 @@ export const Sidebar: React.FC = () => {
             to: '/admin/logs',
             label: t('admin.logs', 'Audit Logs'),
             icon: <Layers size={19} />,
+          },
+        ]
+      : []),
+    ...(user
+      ? [
+          {
+            to: '/profile',
+            label: t('nav.profile', isRTL ? 'الملف الشخصي' : 'Profile'),
+            icon: <User size={19} />,
           },
         ]
       : []),
@@ -338,7 +348,7 @@ export const Sidebar: React.FC = () => {
         onClick={() => setIsMobileOpen(true)}
         aria-label="Open navigation menu"
         aria-expanded={isMobileOpen}
-        className="fixed start-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-lg transition-colors hover:bg-slate-50 md:hidden"
+        className="fixed start-4 top-[84px] z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-lg transition-colors hover:bg-slate-50 md:hidden"
       >
         <Menu size={22} />
       </button>
@@ -349,14 +359,14 @@ export const Sidebar: React.FC = () => {
           type="button"
           aria-label="Close navigation menu"
           onClick={closeMobileSidebar}
-          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-[55] bg-slate-950/60 backdrop-blur-[2px] md:hidden"
         />
       )}
 
       {/* Mobile Sidebar */}
       <aside
         dir={isRTL ? 'rtl' : 'ltr'}
-        className={`fixed inset-y-0 start-0 z-50 flex h-[100dvh] w-72 max-w-[85vw] flex-col overflow-hidden bg-[#101F36] text-white shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${
+        className={`fixed inset-y-0 start-0 z-[60] flex h-[100dvh] w-72 max-w-[85vw] flex-col overflow-hidden bg-[#101F36] text-white shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${
           isMobileOpen
             ? 'translate-x-0'
             : isRTL

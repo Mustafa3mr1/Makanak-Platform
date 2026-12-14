@@ -11,6 +11,7 @@ namespace Makanak.Domain.Entities;
 public class Offer : BaseEntity
 {
     public const int MaxNegotiationRounds = 2;
+    public const int MaxPendingOffersPerSeeker = 5;
 
     // ── Internal FKs (long) ──────────────────────────────────────────────────────
     public long PropertyId { get; private set; }
@@ -130,10 +131,10 @@ public class Offer : BaseEntity
     /// for a given caller role and property state.
     /// This is the single source of truth for UI actions.
     /// </summary>
-    public IReadOnlyList<string> GetAllowedActions(string callerRole, PropertyStatus propertyStatus, bool isPropertyDeleted = false)
+    public IReadOnlyList<string> GetAllowedActions(string callerRole, PropertyStatus propertyStatus, bool isPropertyDeleted = false, bool isPropertyHidden = false)
     {
-        // If property is Sold or soft-deleted, no actions on any offer
-        if (isPropertyDeleted || propertyStatus == PropertyStatus.Sold)
+        // If property is Sold, hidden, or soft-deleted, no actions on any offer
+        if (isPropertyDeleted || isPropertyHidden || propertyStatus == PropertyStatus.Sold)
             return Array.Empty<string>();
 
         // If offer is terminal (Accepted or Rejected), no actions

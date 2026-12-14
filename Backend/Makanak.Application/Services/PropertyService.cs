@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Properties;
@@ -6,7 +5,7 @@ using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
 using Makanak.Domain.Exceptions;
 
-namespace Makanak.Infrastructure.Services;
+namespace Makanak.Application.Services;
 
 /// <summary>
 /// Property management service.
@@ -111,7 +110,7 @@ public sealed class PropertyService : IPropertyService
         var currentToken = Convert.ToBase64String(property.RowVersion);
         if (!string.Equals(currentToken, request.RowVersion, StringComparison.Ordinal))
         {
-            throw new DbUpdateConcurrencyException("Concurrency conflict: the property has been modified by another process.");
+            throw new ConcurrencyConflictException("Concurrency conflict: the property has been modified by another process.");
         }
 
         var features = ParseFeatures(request.Features);
@@ -168,6 +167,11 @@ public sealed class PropertyService : IPropertyService
         if (property == null || property.OwnerId != ownerInternalId)
         {
             throw new NotFoundException($"Property '{propertyPublicId}' not found.");
+        }
+
+        if (property.Images.Count + files.Count > 10)
+        {
+            throw new DomainException("A property cannot have more than 10 images in total.", "validation_failed");
         }
 
         var folder = $"uploads/properties/{property.PublicId}";

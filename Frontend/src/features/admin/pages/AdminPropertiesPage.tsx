@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Building2, Eye, EyeOff, AlertTriangle } from 'lucide-react';
@@ -15,14 +16,22 @@ import { adminApi } from '../api/adminApi';
 
 export const AdminPropertiesPage: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = (searchParams.get('status') as 'Available' | 'Pending' | 'Sold' | null) ?? undefined;
+
   const { success, error } = useToast();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter]);
+
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'properties', page],
-    queryFn: () => adminApi.getProperties({ page, pageSize }),
+    queryKey: ['admin', 'properties', statusFilter ?? 'all', page],
+    queryFn: () => adminApi.getProperties({ status: statusFilter, page, pageSize }),
   });
   const properties = data?.items ?? [];
   const totalPages = data?.totalPages ?? 1;
@@ -41,9 +50,24 @@ export const AdminPropertiesPage: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-text-primary">{t('admin.properties')}</h1>
-        <p className="text-xs text-text-secondary mt-1">{t('admin.propertiesSubtitle')}</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-text-primary">{t('admin.properties')}</h1>
+          <p className="text-xs text-text-secondary mt-1">{t('admin.propertiesSubtitle')}</p>
+        </div>
+
+        {statusFilter && (
+          <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-semibold text-blue-800">
+            <span>{isRTL ? `الحالة: ${statusFilter}` : `Status: ${statusFilter}`}</span>
+            <button
+              type="button"
+              onClick={() => setSearchParams({})}
+              className="rounded-lg bg-white px-2.5 py-1 font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+            >
+              {isRTL ? 'عرض الكل' : 'Clear'}
+            </button>
+          </div>
+        )}
       </div>
 
       {isError && (

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck2, Check, Copy, Edit3, FileText, MessageCircle, Phone } from 'lucide-react';
+import { CalendarCheck2, Check, Copy, Edit3, FileText, MessageCircle, Phone, Printer } from 'lucide-react';
 import type { OfferDetailsDto } from '@/shared/api/types';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
@@ -10,14 +10,17 @@ export interface SeekerHandoffCardProps {
   offer: OfferDetailsDto;
   isOwner: boolean;
   onEditHandoff?: () => void;
+  onPrint?: () => void;
 }
 
 export const SeekerHandoffCard: React.FC<SeekerHandoffCardProps> = ({
   offer,
   isOwner,
   onEditHandoff,
+  onPrint,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
   const [copied, setCopied] = useState(false);
 
   if (offer.status !== 'Accepted') return null;
@@ -53,16 +56,28 @@ export const SeekerHandoffCard: React.FC<SeekerHandoffCardProps> = ({
           </div>
         </div>
 
-        {isOwner && onEditHandoff && (
+        <div className="flex flex-wrap items-center gap-2">
           <Button
+            type="button"
             variant="secondary"
             size="sm"
-            leftIcon={<Edit3 className="w-3.5 h-3.5" />}
-            onClick={onEditHandoff}
+            leftIcon={<Printer className="w-3.5 h-3.5" />}
+            onClick={() => (onPrint ? onPrint() : window.print())}
           >
-            {t('handoff.editModalTitle')}
+            {isRTL ? 'طباعة ملخص الصفقة' : 'Print Deal Summary'}
           </Button>
-        )}
+
+          {isOwner && onEditHandoff && (
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Edit3 className="w-3.5 h-3.5" />}
+              onClick={onEditHandoff}
+            >
+              {t('handoff.editModalTitle')}
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
