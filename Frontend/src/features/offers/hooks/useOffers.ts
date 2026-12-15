@@ -24,6 +24,9 @@ export function useMyOffers(page = 1, pageSize = 10, status?: OfferStatus) {
   return useQuery({
     queryKey: offerKeys.mine(page, pageSize, status),
     queryFn: () => offersApi.getMyOffers(page, pageSize, status),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 
@@ -31,6 +34,9 @@ export function useIncomingOffers(page = 1, pageSize = 10, status?: OfferStatus)
   return useQuery({
     queryKey: offerKeys.incoming(page, pageSize, status),
     queryFn: () => offersApi.getIncomingOffers(page, pageSize, status),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 

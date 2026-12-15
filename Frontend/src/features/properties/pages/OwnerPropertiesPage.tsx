@@ -243,6 +243,11 @@ export const OwnerPropertiesPage: React.FC = () => {
                         <Badge variant={statusBadge.variant} size="sm">
                           {statusBadge.label}
                         </Badge>
+                        {prop.isHidden && (
+                          <Badge variant="error" size="sm">
+                            {t('admin.hidden')}
+                          </Badge>
+                        )}
                       </div>
 
                       {/* Location */}

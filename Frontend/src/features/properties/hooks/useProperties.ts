@@ -20,6 +20,9 @@ export function useProperties(params?: PropertySearchParams) {
   return useQuery({
     queryKey: propertyKeys.list(params),
     queryFn: () => propertiesApi.list(params),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 
@@ -30,6 +33,9 @@ export function useFeaturedProperties(limit = 3) {
       const res = await propertiesApi.list({ Page: 1, PageSize: limit });
       return res.items || [];
     },
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 
@@ -37,6 +43,9 @@ export function useMyProperties() {
   return useQuery({
     queryKey: propertyKeys.mine(),
     queryFn: () => propertiesApi.getMyProperties(),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 
@@ -48,6 +57,9 @@ export function useProperty(publicId?: string) {
       return propertiesApi.getById(publicId);
     },
     enabled: !!publicId,
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 

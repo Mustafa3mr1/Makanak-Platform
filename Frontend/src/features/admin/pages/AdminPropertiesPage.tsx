@@ -40,6 +40,9 @@ export const AdminPropertiesPage: React.FC = () => {
     mutationFn: (id: string) => adminApi.togglePropertyVisibility(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'properties'] });
+      queryClient.invalidateQueries({ queryKey: ['properties'] });
+      queryClient.invalidateQueries({ queryKey: ['offers'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       success(t('common.success'), t('admin.propertyVisibilityUpdated'));
     },
     onError: (err: unknown) => {

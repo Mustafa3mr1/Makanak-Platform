@@ -417,6 +417,24 @@ export const OfferDetailsPage: React.FC = () => {
             </div>
           )}
 
+          {offer.property?.isHidden && (
+            <div className="mx-5 sm:mx-7 mb-5 sm:mb-7 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-start">
+              <AlertCircle className="ms-0.5 mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+              <p className="text-sm font-medium leading-relaxed text-amber-800">
+                {t('negotiation.hiddenPropertyNotice')}
+              </p>
+            </div>
+          )}
+
+          {offer.property?.isCounterpartyActive === false && (offer.status === 'Pending' || offer.status === 'Countered') && (
+            <div className="mx-5 sm:mx-7 mb-5 sm:mb-7 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-start">
+              <AlertCircle className="ms-0.5 mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+              <p className="text-sm font-medium leading-relaxed text-amber-800">
+                {t('negotiation.suspendedCounterpartyNotice')}
+              </p>
+            </div>
+          )}
+
           {/* Actions */}
           {!isPropertySold && allowedActions.length > 0 && (
             <div className="px-5 sm:px-7 py-5 bg-slate-50/80 border-t border-slate-100">

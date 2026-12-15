@@ -1,6 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { apiBaseUrl } from './env';
+import { queryClient } from './queryClient';
 import type { ProblemDetails } from './types';
 
 export class ApiError extends Error {
@@ -65,8 +66,11 @@ apiClient.interceptors.response.use(
       detail = 'This item was just updated by another user. Please refresh.';
     }
 
-    // 401 Unauthorized Session Expiration
-    if (status === 401) {
+    // Inactive accounts fail JWT validation as 401 on each request. A 403 only
+    // clears the session when the API explicitly identifies account suspension.
+    const isInvalidSession = status === 401 || (status === 403 && code === 'account_suspended');
+    if (isInvalidSession) {
+      queryClient.clear();
       useAuthStore.getState().logout();
 
       if (typeof window !== 'undefined') {
@@ -79,7 +83,7 @@ apiClient.interceptors.response.use(
         const appPath = relativePathname + window.location.search;
 
         if (!appPath.startsWith('/login') && !appPath.startsWith('/register')) {
-          window.location.href = `${basePath}/login?returnUrl=${encodeURIComponent(appPath)}`;
+          window.location.href = `${basePath}/login?sessionExpired=1&returnUrl=${encodeURIComponent(appPath)}`;
         }
       }
     }

@@ -1,25 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { RouterProvider } from 'react-router-dom';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ToastProvider } from '@/shared/ui/ToastContext';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { SavedPropertyVisibilitySync } from '@/features/properties/components/SavedPropertyVisibilitySync';
 import { router } from './router';
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 2, // 2 minutes
-      retry: (failureCount, error: any) => {
-        // Do not retry 4xx errors
-        if (error?.status >= 400 && error?.status < 500) {
-          return false;
-        }
-        return failureCount < 2;
-      },
-    },
-  },
-});
+import { queryClient } from '@/shared/api/queryClient';
 
 const AuthQueryCacheSync: React.FC = () => {
   const qc = useQueryClient();
@@ -40,6 +27,7 @@ export const App: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthQueryCacheSync />
+      <SavedPropertyVisibilitySync />
       <ToastProvider>
         <ErrorBoundary>
           <RouterProvider router={router} />
