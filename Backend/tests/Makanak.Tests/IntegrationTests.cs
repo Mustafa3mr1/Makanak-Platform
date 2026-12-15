@@ -332,10 +332,10 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         var notFoundResp = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/withdraw", new WithdrawOfferRequestDto(offer.RowVersion));
         Assert.Equal(HttpStatusCode.NotFound, notFoundResp.StatusCode);
 
-        // Owner cannot withdraw -> 404
+        // Only the seeker role may call the withdraw endpoint.
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
         var ownerWithdraw = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/withdraw", new WithdrawOfferRequestDto(offer.RowVersion));
-        Assert.Equal(HttpStatusCode.NotFound, ownerWithdraw.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, ownerWithdraw.StatusCode);
 
         // Seeker withdraws pending offer
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seekerAuth.Token);
