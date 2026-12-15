@@ -17,16 +17,7 @@ import { Select } from '@/shared/ui/Select';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { PropertyCard } from '../components/PropertyCard';
 import { HomeWhyUs } from '../components/HomeWhyUs';
-import { useFeaturedProperties } from '../hooks/useProperties';
-
-const CITIES = [
-  'All',
-  'Cairo',
-  'Giza',
-  'New Cairo',
-  'Sheikh Zayed',
-  'Alexandria',
-];
+import { useCities, useFeaturedProperties } from '../hooks/useProperties';
 
 const TYPES: PropertyType[] = [
   'Apartment',
@@ -42,6 +33,7 @@ export const HomePage: React.FC = () => {
 
   const { data: featuredProperties, isLoading } =
     useFeaturedProperties(3);
+  const { data: cities = [] } = useCities();
 
   const [listingType, setListingType] = useState<ListingType | undefined>(
     undefined
@@ -214,13 +206,13 @@ export const HomePage: React.FC = () => {
                     <Select
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      options={CITIES.map((c) => ({
-                        label:
-                          c === 'All'
-                            ? t('property.allCities')
-                            : c,
-                        value: c,
-                      }))}
+                      options={[
+                        { label: t('property.allCities'), value: 'All' },
+                        ...cities.map((cityOption) => ({
+                          label: isRTL ? cityOption.arabicName : cityOption.englishName,
+                          value: cityOption.value,
+                        })),
+                      ]}
                     />
                   </div>
 

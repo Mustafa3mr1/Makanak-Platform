@@ -10,11 +10,21 @@ export const propertyKeys = {
   all: ['properties'] as const,
   lists: () => [...propertyKeys.all, 'list'] as const,
   list: (params?: PropertySearchParams) => [...propertyKeys.lists(), params] as const,
-  featured: () => [...propertyKeys.all, 'featured'] as const,
+  cities: () => [...propertyKeys.all, 'cities'] as const,
+  featured: (limit = 3) => [...propertyKeys.all, 'featured', limit] as const,
   mine: () => [...propertyKeys.all, 'mine'] as const,
   details: () => [...propertyKeys.all, 'detail'] as const,
   detail: (id?: string) => [...propertyKeys.details(), id] as const,
 };
+
+export function useCities() {
+  return useQuery({
+    queryKey: propertyKeys.cities(),
+    queryFn: () => propertiesApi.getCities(),
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: true,
+  });
+}
 
 export function useProperties(params?: PropertySearchParams) {
   return useQuery({
@@ -28,7 +38,7 @@ export function useProperties(params?: PropertySearchParams) {
 
 export function useFeaturedProperties(limit = 3) {
   return useQuery({
-    queryKey: propertyKeys.featured(),
+    queryKey: propertyKeys.featured(limit),
     queryFn: async () => {
       const res = await propertiesApi.list({ Page: 1, PageSize: limit });
       return res.items || [];

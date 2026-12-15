@@ -27,7 +27,7 @@ export const AdminLogsPage: React.FC = () => {
   }, [statusFilter]);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'logs', statusFilter ?? 'all', page],
+    queryKey: ['admin', 'logs', statusFilter ?? 'all', page, pageSize],
     queryFn: () => adminApi.getAuditLogs({ status: statusFilter, page, pageSize }),
   });
   const logs = data?.items ?? [];

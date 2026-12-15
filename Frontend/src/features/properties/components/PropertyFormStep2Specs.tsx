@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UseFormReturn } from 'react-hook-form';
 import L from 'leaflet';
@@ -29,24 +29,10 @@ import {
 import type { PropertyFormData } from './PropertyFormStep1Basic';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
+import { useCities } from '../hooks/useProperties';
+import { resolveCityOption } from '../utils/cityNames';
 
-
-const CITIES = [
-  '6th of October',
-  'Alexandria',
-  'Cairo',
-  'Downtown',
-  'El Gouna',
-  'Giza',
-  'Heliopolis',
-  'Maadi',
-  'Nasr City',
-  'New Cairo',
-  'North Coast',
-  'Sheikh Zayed',
-  'Smart Village',
-  'Zamalek',
-];
+const OTHER_CITY = '__other_city__';
 
 const AVAILABLE_FEATURES = [
   'Parking',
@@ -239,6 +225,7 @@ export const PropertyFormStep2Specs: React.FC<{
   form: UseFormReturn<PropertyFormData>;
 }> = ({ form }) => {
   const { t, i18n } = useTranslation();
+  const { data: cities = [] } = useCities();
 
   const {
     register,
@@ -248,8 +235,12 @@ export const PropertyFormStep2Specs: React.FC<{
   } = form;
 
   const isRTL = i18n.dir() === 'rtl';
+  const [otherCitySelected, setOtherCitySelected] = useState(false);
 
   const currentFeatures = watch('features') || [];
+  const currentCity = watch('city') || '';
+  const resolvedCity = resolveCityOption(currentCity, cities);
+  const isOtherCity = otherCitySelected || (currentCity.length > 0 && !resolvedCity);
   const latitude = watch('latitude');
   const longitude = watch('longitude');
 
@@ -374,13 +365,42 @@ export const PropertyFormStep2Specs: React.FC<{
           <Select
             label={t('property.cityGovernorate')}
             placeholder={t('property.selectCity')}
-            options={CITIES.map((city) => ({
-              label: city,
-              value: city,
-            }))}
+            value={isOtherCity ? OTHER_CITY : resolvedCity?.value ?? ''}
+            onChange={(event) => {
+              if (event.target.value === OTHER_CITY) {
+                setOtherCitySelected(true);
+                setValue('city', '', { shouldDirty: true, shouldValidate: true });
+              } else {
+                setOtherCitySelected(false);
+                setValue('city', event.target.value, { shouldDirty: true, shouldValidate: true });
+              }
+            }}
+            options={[
+              ...cities.map((city) => ({
+                label: isRTL ? city.arabicName : city.englishName,
+                value: city.value,
+              })),
+              { label: t('property.otherCity'), value: OTHER_CITY },
+            ]}
             error={errors.city?.message}
-            {...register('city')}
           />
+
+          {isOtherCity && (
+            <Input
+              label={t('property.otherCity')}
+              placeholder={t('property.enterCity')}
+              value={currentCity}
+              onChange={(event) => setValue('city', event.target.value, { shouldDirty: true, shouldValidate: true })}
+              onBlur={(event) => {
+                const knownCity = resolveCityOption(event.target.value, cities);
+                if (knownCity) {
+                  setOtherCitySelected(false);
+                  setValue('city', knownCity.value, { shouldDirty: true, shouldValidate: true });
+                }
+              }}
+              error={errors.city?.message}
+            />
+          )}
 
           <Input
             label={t('property.address')}

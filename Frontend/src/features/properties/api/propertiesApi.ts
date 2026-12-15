@@ -5,6 +5,7 @@ import type {
   PropertyImageItemDto,
   PropertyListItemDtoPagedResult,
   PropertySearchParams,
+  CityOptionDto,
   CreatePropertyRequestDto,
   UpdatePropertyRequestDto,
 } from '@/shared/api/types';
@@ -12,6 +13,7 @@ import { MOCK_PROPERTIES, MOCK_PROPERTY_LIST_ITEMS } from './mockData';
 
 export interface PropertiesApi {
   list(params?: PropertySearchParams): Promise<PropertyListItemDtoPagedResult>;
+  getCities(): Promise<CityOptionDto[]>;
   getById(publicId: string): Promise<PropertyDetailsDto>;
   create(dto: CreatePropertyRequestDto): Promise<PropertyDetailsDto>;
   update(publicId: string, dto: UpdatePropertyRequestDto): Promise<PropertyDetailsDto>;
@@ -28,6 +30,11 @@ export const httpPropertiesApi: PropertiesApi = {
       params,
       paramsSerializer: { indexes: null },
     });
+    return response.data;
+  },
+
+  async getCities() {
+    const response = await apiClient.get<CityOptionDto[]>('/api/Properties/cities');
     return response.data;
   },
 
@@ -138,6 +145,21 @@ export const mockPropertiesApi: PropertiesApi = {
     return paginate(items, params?.Page ?? 1, params?.PageSize ?? 9);
   },
 
+  async getCities() {
+    const mockCities = MOCK_PROPERTY_LIST_ITEMS
+      .map((property) => property.city)
+      .filter((city): city is string => Boolean(city));
+    return [...new Set(mockCities)]
+      .map((city) => ({
+        value: city,
+        canonicalKey: city.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        englishName: city,
+        arabicName: city,
+        aliases: [city],
+        isKnown: false,
+      }));
+  },
+
   async getById(publicId: string) {
     const found = MOCK_PROPERTIES.find((p) => p.publicId === publicId);
     if (!found) {
@@ -193,6 +215,10 @@ export const mockPropertiesApi: PropertiesApi = {
 export const propertiesApi: PropertiesApi = {
   async list(params) {
     return apiFlags.useMockProperties ? mockPropertiesApi.list(params) : httpPropertiesApi.list(params);
+  },
+
+  async getCities() {
+    return apiFlags.useMockProperties ? mockPropertiesApi.getCities() : httpPropertiesApi.getCities();
   },
 
   async getById(publicId) {
