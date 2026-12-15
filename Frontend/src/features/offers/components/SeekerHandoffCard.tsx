@@ -25,6 +25,60 @@ export const SeekerHandoffCard: React.FC<SeekerHandoffCardProps> = ({
 
   if (offer.status !== 'Accepted') return null;
 
+  const hasHandoffDetails = Boolean(
+    offer.hasFlexibleSchedule ||
+    offer.ownerViewingSchedule?.trim() ||
+    offer.ownerContactInfo?.trim() ||
+    offer.ownerHandoffNote?.trim()
+  );
+
+  if (!hasHandoffDetails) {
+    if (isOwner) {
+      return (
+        <Card className="p-5 sm:p-7 border-2 border-amber-300 bg-gradient-to-br from-amber-50/90 via-white to-blue-50/40 rounded-2xl shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <CalendarCheck2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-amber-950">{t('handoff.pendingOwnerTitle')}</h2>
+                <p className="text-xs text-amber-900 mt-1 leading-relaxed">{t('handoff.pendingOwnerDesc')}</p>
+              </div>
+            </div>
+
+            {onEditHandoff && (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                className="shrink-0"
+                leftIcon={<Edit3 className="w-4 h-4" />}
+                onClick={onEditHandoff}
+              >
+                {t('handoff.setHandoffCta')}
+              </Button>
+            )}
+          </div>
+        </Card>
+      );
+    }
+
+    return (
+      <Card className="p-5 sm:p-7 border-2 border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-blue-50/40 rounded-2xl shadow-sm">
+        <div className="flex items-start gap-3">
+          <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <CalendarCheck2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-extrabold text-emerald-950">{t('handoff.waitingOwnerTitle')}</h2>
+            <p className="text-xs text-emerald-800 mt-1 leading-relaxed">{t('handoff.waitingOwnerDesc')}</p>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
   const contact = offer.ownerContactInfo?.trim() || '';
   const digitsOnly = contact.replace(/[^\d]/g, '');
   const telValue = contact.replace(/[^\d+]/g, '');

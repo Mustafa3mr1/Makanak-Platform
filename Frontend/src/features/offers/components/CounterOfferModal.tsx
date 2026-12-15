@@ -6,7 +6,7 @@ import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 import { useToast } from '@/shared/ui/ToastContext';
-import { formatEgp } from '@/shared/lib/formatters';
+import { formatEgp, formatPriceInput } from '@/shared/lib/formatters';
 import { useCounterOffer } from '../hooks/useOffers';
 import { validateOfferPrice } from '../rules/negotiationEngine';
 
@@ -148,14 +148,14 @@ export const CounterOfferModal: React.FC<CounterOfferModalProps> = ({
         {/* Price Input */}
         <Input
           label={t('negotiation.enterCounterPrice')}
-          type="number"
+          type="text"
+          inputMode="decimal"
+          dir="ltr"
           required
-          min={1}
-          step="any"
           placeholder="e.g. 9,200,000"
           value={counterPrice}
           onChange={(e) => {
-            setCounterPrice(e.target.value);
+            setCounterPrice(formatPriceInput(e.target.value));
             if (error) setError(null);
           }}
           error={error || undefined}

@@ -6,12 +6,14 @@ import { Badge, type BadgeVariant } from '@/shared/ui/Badge';
 export interface OfferStatusBadgeProps {
   status?: OfferStatus | null;
   roundNumber?: number | null;
+  isWithdrawn?: boolean;
   className?: string;
 }
 
 export const OfferStatusBadge: React.FC<OfferStatusBadgeProps> = ({
   status,
   roundNumber,
+  isWithdrawn = false,
   className = '',
 }) => {
   const { t } = useTranslation();
@@ -33,8 +35,10 @@ export const OfferStatusBadge: React.FC<OfferStatusBadgeProps> = ({
       label = t('negotiation.statusAccepted');
       break;
     case 'Rejected':
-      variant = 'error';
-      label = t('negotiation.statusRejected');
+      variant = isWithdrawn ? 'neutral' : 'error';
+      label = isWithdrawn
+        ? t('negotiation.statusWithdrawn')
+        : t('negotiation.statusRejected');
       break;
   }
 

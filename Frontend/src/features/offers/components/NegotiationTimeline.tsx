@@ -35,7 +35,10 @@ export const NegotiationTimeline: React.FC<NegotiationTimelineProps> = ({
     );
   }
 
-  const getActionBadgeVariant = (actionType?: string): BadgeVariant => {
+  const isSeekerWithdraw = (actionType?: string, actorRole?: string | null) =>
+    actionType === 'Rejected' && actorRole?.toLowerCase() === 'seeker';
+
+  const getActionBadgeVariant = (actionType?: string, actorRole?: string | null): BadgeVariant => {
     switch (actionType) {
       case 'Submitted':
         return 'sale';
@@ -44,13 +47,13 @@ export const NegotiationTimeline: React.FC<NegotiationTimelineProps> = ({
       case 'Accepted':
         return 'success';
       case 'Rejected':
-        return 'error';
+        return isSeekerWithdraw(actionType, actorRole) ? 'neutral' : 'error';
       default:
         return 'neutral';
     }
   };
 
-  const getActionLabel = (actionType?: string): string => {
+  const getActionLabel = (actionType?: string, actorRole?: string | null): string => {
     switch (actionType) {
       case 'Submitted':
         return t('negotiation.actionSubmitted');
@@ -59,7 +62,9 @@ export const NegotiationTimeline: React.FC<NegotiationTimelineProps> = ({
       case 'Accepted':
         return t('negotiation.actionAccepted');
       case 'Rejected':
-        return t('negotiation.actionRejected');
+        return isSeekerWithdraw(actionType, actorRole)
+          ? t('negotiation.statusWithdrawn')
+          : t('negotiation.actionRejected');
       default:
         return actionType || '';
     }
@@ -116,8 +121,8 @@ export const NegotiationTimeline: React.FC<NegotiationTimelineProps> = ({
 
                 {/* Action */}
                 <td className="py-3.5 px-4">
-                  <Badge variant={getActionBadgeVariant(item.actionType)} size="sm">
-                    {getActionLabel(item.actionType)}
+                  <Badge variant={getActionBadgeVariant(item.actionType, item.actorRole)} size="sm">
+                    {getActionLabel(item.actionType, item.actorRole)}
                   </Badge>
                 </td>
 

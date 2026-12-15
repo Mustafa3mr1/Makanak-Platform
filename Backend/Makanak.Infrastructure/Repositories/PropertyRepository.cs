@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
 using Makanak.Application.Common;
@@ -43,10 +43,10 @@ public sealed class PropertyRepository : IPropertyRepository
         CancellationToken cancellationToken = default,
         IReadOnlyList<string>? cityAliases = null)
     {
-        // Public listings: Available and visible only (soft-delete handled by query filter)
+        // Public listings: Available or Sold, and visible only (soft-delete handled by query filter)
         var query = _context.Properties
             .AsNoTracking()
-            .Where(p => p.Status == PropertyStatus.Available && !p.IsHidden && p.Owner.IsActive);
+            .Where(p => (p.Status == PropertyStatus.Available || p.Status == PropertyStatus.Sold) && !p.IsHidden && p.Owner.IsActive);
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
@@ -80,12 +80,12 @@ public sealed class PropertyRepository : IPropertyRepository
             query = query.Where(p => p.Price <= filter.MaxPrice.Value);
         }
 
-        // Sorting
+        // Sorting (Available listings appear before Sold listings)
         query = (filter.Sort?.ToLower()) switch
         {
-            "priceasc" => query.OrderBy(p => p.Price).ThenByDescending(p => p.CreatedAt),
-            "pricedesc" => query.OrderByDescending(p => p.Price).ThenByDescending(p => p.CreatedAt),
-            _ => query.OrderByDescending(p => p.CreatedAt)
+            "priceasc" => query.OrderBy(p => p.Status == PropertyStatus.Sold ? 1 : 0).ThenBy(p => p.Price).ThenByDescending(p => p.CreatedAt),
+            "pricedesc" => query.OrderBy(p => p.Status == PropertyStatus.Sold ? 1 : 0).ThenByDescending(p => p.Price).ThenByDescending(p => p.CreatedAt),
+            _ => query.OrderBy(p => p.Status == PropertyStatus.Sold ? 1 : 0).ThenByDescending(p => p.CreatedAt)
         };
 
         var totalCount = await query.CountAsync(cancellationToken);

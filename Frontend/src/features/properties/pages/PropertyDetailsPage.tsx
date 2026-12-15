@@ -19,7 +19,7 @@ export const PropertyDetailsPage: React.FC = () => {
   const { publicId } = useParams<{ publicId: string }>();
   const { t } = useTranslation();
   const { isAuthenticated, user } = useAuthStore();
-  const { data: property, isLoading, isError, refetch } = useProperty(publicId);
+  const { data: property, isLoading, isError, error, refetch } = useProperty(publicId);
   const { data: activeOffer } = useActiveOfferForProperty(
     publicId,
     isAuthenticated && user?.userType === 'Seeker'
@@ -46,21 +46,44 @@ export const PropertyDetailsPage: React.FC = () => {
     );
   }
 
+  const isNotFound =
+    !publicId ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(publicId) ||
+    (error as { status?: number; response?: { status?: number } } | null)?.status === 404 ||
+    (error as { response?: { status?: number } } | null)?.response?.status === 404;
+
   if (isError || !property) {
     return (
       <div className="max-w-md mx-auto py-16 px-4 text-center space-y-4">
-        <AlertTriangle className="w-12 h-12 text-error mx-auto" />
-        <h2 className="text-xl font-bold text-text-primary">{t('common.errorOccurred')}</h2>
-        <div className="flex justify-center gap-3">
-          <Link to="/properties">
-            <Button variant="secondary" leftIcon={<ArrowLeft className="w-4 h-4 rtl-mirror" />}>
-              {t('property.backToProperties')}
-            </Button>
-          </Link>
-          <Button variant="primary" onClick={() => refetch()}>
-            {t('common.retry')}
-          </Button>
-        </div>
+        {isNotFound ? (
+          <>
+            <p className="text-5xl font-black text-slate-300">404</p>
+            <h2 className="text-xl font-bold text-text-primary">{t('property.notFoundTitle')}</h2>
+            <p className="text-sm text-text-secondary">{t('property.notFoundDesc')}</p>
+            <div className="flex justify-center pt-2">
+              <Link to="/properties">
+                <Button variant="primary" leftIcon={<ArrowLeft className="w-4 h-4 rtl-mirror" />}>
+                  {t('property.backToProperties')}
+                </Button>
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <AlertTriangle className="w-12 h-12 text-error mx-auto" />
+            <h2 className="text-xl font-bold text-text-primary">{t('common.errorOccurred')}</h2>
+            <div className="flex justify-center gap-3">
+              <Link to="/properties">
+                <Button variant="secondary" leftIcon={<ArrowLeft className="w-4 h-4 rtl-mirror" />}>
+                  {t('property.backToProperties')}
+                </Button>
+              </Link>
+              <Button variant="primary" onClick={() => refetch()}>
+                {t('common.retry')}
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     );
   }

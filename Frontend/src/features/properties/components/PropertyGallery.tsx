@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import type { PropertyImageItemDto } from '@/shared/api/types';
 import { getImageUrl } from '@/shared/api/env';
 
@@ -43,6 +43,7 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeLoaded, setActiveLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   // Reset selected image when property images change
   useEffect(() => {
@@ -52,8 +53,14 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({
 
   const activeSrc = allImages[activeIndex] || FALLBACK_IMAGE;
 
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setActiveLoaded(true);
+    }
+  }, [activeSrc]);
+
   return (
-    <div className={`space-y-3 ${className}`}>
+    <div className={`space-y-3 select-none ${className}`}>
 
       {/* Main Image */}
       <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden rounded-2xl bg-slate-100 border border-line">
@@ -63,6 +70,7 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({
         )}
 
         <img
+          ref={imgRef}
           key={activeSrc}
           src={activeSrc}
           alt={`${title} - view ${activeIndex + 1}`}
@@ -99,6 +107,7 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({
                 key={imgUrl}
                 type="button"
                 onClick={() => {
+                  if (idx === activeIndex) return;
                   setActiveIndex(idx);
                   setActiveLoaded(false);
                 }}

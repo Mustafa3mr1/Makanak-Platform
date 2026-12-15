@@ -207,6 +207,20 @@ public class Property : BaseEntity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>Reopens a Sold/Rented property back to Available if the accepted deal falls through.</summary>
+    public void Reopen()
+    {
+        if (IsDeleted)
+            throw new InvalidPropertyOperationException("Cannot reopen a deleted property.");
+        if (IsHidden)
+            throw new InvalidPropertyOperationException("Cannot reopen a hidden property.");
+        if (Status != PropertyStatus.Sold)
+            throw new InvalidPropertyOperationException("Only a sold/rented property can be reopened as available.");
+
+        Status = PropertyStatus.Available;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void SoftDelete()
     {
         if (IsDeleted) return;

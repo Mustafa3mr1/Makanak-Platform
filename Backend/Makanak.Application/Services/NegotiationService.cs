@@ -200,25 +200,17 @@ public sealed class NegotiationService : INegotiationService
             // 1. Mark target offer as Accepted and set handoff details
             offer.Accept();
 
-            var resolvedContact = isOwner && !string.IsNullOrWhiteSpace(handoff?.ContactInfo)
-                ? handoff.ContactInfo
-                : property.Owner.PhoneNumber;
-
             if (isOwner)
             {
+                var resolvedContact = !string.IsNullOrWhiteSpace(handoff?.ContactInfo)
+                    ? handoff.ContactInfo
+                    : property.Owner.PhoneNumber;
+
                 offer.SetHandoffDetails(
                     handoff?.ViewingSchedule,
                     handoff?.HasFlexibleSchedule ?? false,
                     resolvedContact,
                     handoff?.HandoffNote);
-            }
-            else if (!string.IsNullOrWhiteSpace(resolvedContact))
-            {
-                offer.SetHandoffDetails(
-                    offer.OwnerViewingSchedule,
-                    offer.HasFlexibleSchedule,
-                    resolvedContact,
-                    offer.OwnerHandoffNote);
             }
 
             _unitOfWork.Offers.Update(offer);

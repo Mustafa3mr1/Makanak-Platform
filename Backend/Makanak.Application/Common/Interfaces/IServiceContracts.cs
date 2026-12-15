@@ -1,4 +1,4 @@
-﻿using Makanak.Application.Common.Models;
+using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Auth;
 using Makanak.Application.DTOs.Properties;
 using Makanak.Application.DTOs.Offers;
@@ -26,6 +26,7 @@ public interface IPropertyService
     Task<IReadOnlyList<CityOptionDto>> GetCitiesAsync(CancellationToken cancellationToken = default);
     Task<PagedResult<PropertyListItemDto>> GetOwnerPropertiesAsync(long ownerInternalId, PropertyStatus? status, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<PropertyDetailsDto> UpdatePropertyAsync(Guid publicId, UpdatePropertyRequestDto request, long ownerInternalId, CancellationToken cancellationToken = default);
+    Task<PropertyDetailsDto> ReopenPropertyAsync(Guid publicId, long ownerInternalId, CancellationToken cancellationToken = default);
     Task SoftDeletePropertyAsync(Guid publicId, long ownerInternalId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<PropertyImageItemDto>> AddImagesAsync(

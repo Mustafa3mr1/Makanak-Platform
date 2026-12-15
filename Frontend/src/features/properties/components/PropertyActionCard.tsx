@@ -1,15 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, User, ShieldCheck, Clock, ArrowRight } from 'lucide-react';
+import { AlertCircle, User, ShieldCheck, Clock, ArrowRight, RotateCcw } from 'lucide-react';
 import type { OfferListItemDto, PropertyDetailsDto } from '@/shared/api/types';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
+import { Modal } from '@/shared/ui/Modal';
+import { useToast } from '@/shared/ui/ToastContext';
 import { formatEgp } from '@/shared/lib/formatters';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { OfferStatusBadge } from '@/features/offers/components/OfferStatusBadge';
 import { computeLatestOfferPrice } from '@/features/offers/rules/negotiationEngine';
+import { useReopenProperty } from '../hooks/useProperties';
 import { getPropertyStatusBadge } from '../utils';
 
 export interface PropertyActionCardProps {
@@ -28,11 +31,26 @@ export const PropertyActionCard: React.FC<PropertyActionCardProps> = ({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
+  const reopenMutation = useReopenProperty();
+  const { success: showSuccess, error: showError } = useToast();
+  const [isReopenModalOpen, setIsReopenModalOpen] = useState(false);
 
   const statusBadge = getPropertyStatusBadge(property.status, property.listingType, t);
   const isSoldOrRented = property.status === 'Sold';
   const isPendingProperty = property.status === 'Pending';
   const isOwnerOfProperty = isAuthenticated && user?.publicId === property.owner?.publicId;
+
+  const handleReopen = async () => {
+    if (!property.publicId) return;
+    try {
+      await reopenMutation.mutateAsync(property.publicId);
+      showSuccess(t('common.success'), t('property.reopenSuccess'));
+      setIsReopenModalOpen(false);
+    } catch (err: unknown) {
+      const apiErr = err as { detail?: string };
+      showError(apiErr?.detail || t('common.errorOccurred'));
+    }
+  };
 
   const handleOfferClick = () => {
     if (!isAuthenticated) {
@@ -62,13 +80,26 @@ export const PropertyActionCard: React.FC<PropertyActionCardProps> = ({
 
       {/* Terminal Sold / Rented Banner */}
       {isSoldOrRented ? (
-        <div className="p-4 rounded-xl bg-slate-100 border border-line space-y-1.5 text-center">
-          <AlertCircle className="w-5 h-5 text-text-secondary mx-auto" />
-          <p className="text-xs font-semibold text-text-secondary">
-            {property.listingType === 'Rent'
-              ? t('property.rentedNotice')
-              : t('property.soldNotice')}
-          </p>
+        <div className="space-y-3">
+          <div className="p-4 rounded-xl bg-slate-100 border border-line space-y-1.5 text-center">
+            <AlertCircle className="w-5 h-5 text-text-secondary mx-auto" />
+            <p className="text-xs font-semibold text-text-secondary">
+              {property.listingType === 'Rent'
+                ? t('property.rentedNotice')
+                : t('property.soldNotice')}
+            </p>
+          </div>
+          {isOwnerOfProperty && (
+            <Button
+              variant="primary"
+              size="md"
+              block
+              leftIcon={<RotateCcw className="w-4 h-4" />}
+              onClick={() => setIsReopenModalOpen(true)}
+            >
+              {t('property.reopenProperty')}
+            </Button>
+          )}
         </div>
       ) : isPendingProperty ? (
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5 text-center">
@@ -146,6 +177,36 @@ export const PropertyActionCard: React.FC<PropertyActionCardProps> = ({
           </span>
         </div>
       </div>
+
+      <Modal
+        isOpen={isReopenModalOpen}
+        onClose={() => setIsReopenModalOpen(false)}
+        title={t('property.reopenConfirmTitle')}
+      >
+        <div className="space-y-5 py-4">
+          <div className="flex items-start gap-3 rounded-2xl bg-blue-50 p-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+              <RotateCcw className="h-5 w-5" />
+            </div>
+            <p className="text-sm leading-6 text-slate-600">
+              {t('property.reopenConfirmDesc')}
+            </p>
+          </div>
+          <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setIsReopenModalOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              isLoading={reopenMutation.isPending}
+              onClick={handleReopen}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {t('property.reopenProperty')}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </Card>
   );
 };

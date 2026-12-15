@@ -182,10 +182,16 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(OfferStatus.Accepted, acceptedOffer.Status);
         Assert.Equal(3, acceptedOffer.History.Count); // Submitted, Countered, Accepted
 
-        // 7. Check property is now marked as Sold
+        // 7. Check property is now marked as Sold and remains publicly visible with Sold status
         var propCheckResponse = await _client.GetAsync($"/api/properties/{createdProperty.PublicId}");
-        // Non-available property returns 404 to anonymous or non-owner caller
-        Assert.Equal(HttpStatusCode.NotFound, propCheckResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, propCheckResponse.StatusCode);
+        var publicSoldDetails = await propCheckResponse.Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions);
+        Assert.NotNull(publicSoldDetails);
+        Assert.Equal(PropertyStatus.Sold, publicSoldDetails!.Status);
+
+        // And still rejects new offers while Sold
+        var newOfferOnSold = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(createdProperty.PublicId, 4800000m));
+        Assert.Equal(HttpStatusCode.BadRequest, newOfferOnSold.StatusCode);
 
         // But accessible to Owner:
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
@@ -566,5 +572,60 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         var okResp = await _client.PutAsJsonAsync("/api/users/me", new UpdateUserProfileRequestDto(
             "User Two Updated", "01255558888"));
         Assert.Equal(HttpStatusCode.OK, okResp.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReopenProperty_ShouldReturnSoldPropertyToAvailable_AndCancelAcceptedOffer()
+    {
+        var ownerEmail = $"reopen_owner_{Guid.NewGuid():N}@test.com";
+        var seeker1Email = $"reopen_s1_{Guid.NewGuid():N}@test.com";
+        var seeker2Email = $"reopen_s2_{Guid.NewGuid():N}@test.com";
+
+        var ownerAuth = (await (await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "Reopen Owner", ownerEmail, "Password123!", UserType.Owner, "+201033330001"))).Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+        var seeker1Auth = (await (await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "Reopen Seeker1", seeker1Email, "Password123!", UserType.Seeker, "+201033330002"))).Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+        var seeker2Auth = (await (await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "Reopen Seeker2", seeker2Email, "Password123!", UserType.Seeker, "+201033330003"))).Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
+        var prop = (await (await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+            "Reopenable Villa", "Great villa", 2000000m, ListingType.Sale, PropertyType.Villa,
+            "New Cairo", "5th Settlement", 4, 3, 250m, null, null, Array.Empty<string>()))).Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions))!;
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seeker1Auth.Token);
+        var offer = (await (await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(prop.PublicId, 1800000m))).Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions))!;
+
+        // Owner accepts -> property becomes Sold
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
+        var acceptResp = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/accept", new { });
+        Assert.Equal(HttpStatusCode.OK, acceptResp.StatusCode);
+
+        // Public listing still shows the property with Sold status
+        _client.DefaultRequestHeaders.Authorization = null;
+        var listResp = await _client.GetAsync("/api/properties?page=1&pageSize=100");
+        Assert.Equal(HttpStatusCode.OK, listResp.StatusCode);
+        var list = await listResp.Content.ReadFromJsonAsync<Makanak.Application.Common.Models.PagedResult<PropertyListItemDto>>(JsonOptions);
+        Assert.Contains(list!.Items, p => p.PublicId == prop.PublicId && p.Status == PropertyStatus.Sold);
+
+        // Non-owner cannot reopen -> 404
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seeker1Auth.Token);
+        var forbiddenReopen = await _client.PostAsync($"/api/properties/{prop.PublicId}/reopen", null);
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenReopen.StatusCode);
+
+        // Owner reopens -> property becomes Available & accepted offer becomes Rejected
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
+        var reopenResp = await _client.PostAsync($"/api/properties/{prop.PublicId}/reopen", null);
+        Assert.Equal(HttpStatusCode.OK, reopenResp.StatusCode);
+        var reopenedProp = await reopenResp.Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions);
+        Assert.Equal(PropertyStatus.Available, reopenedProp!.Status);
+
+        var cancelledOffer = await (await _client.GetAsync($"/api/offers/{offer.PublicId}")).Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions);
+        Assert.Equal(OfferStatus.Rejected, cancelledOffer!.Status);
+
+        // Another seeker can now submit a new offer
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seeker2Auth.Token);
+        var newOfferResp = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(prop.PublicId, 1900000m));
+        Assert.Equal(HttpStatusCode.Created, newOfferResp.StatusCode);
     }
 }

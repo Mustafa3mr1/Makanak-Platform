@@ -79,6 +79,7 @@ export function useCreateProperty() {
     mutationFn: (dto: CreatePropertyRequestDto) => propertiesApi.create(dto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.cities() });
     },
   });
 }
@@ -91,6 +92,7 @@ export function useUpdateProperty() {
     onSuccess: (_, { publicId }) => {
       queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
       queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.cities() });
     },
   });
 }
@@ -101,6 +103,20 @@ export function useDeleteProperty() {
     mutationFn: (publicId: string) => propertiesApi.delete(publicId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.cities() });
+    },
+  });
+}
+
+export function useReopenProperty() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (publicId: string) => propertiesApi.reopen(publicId),
+    onSuccess: (_, publicId) => {
+      queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['offers'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 }
@@ -113,6 +129,7 @@ export function useUploadPropertyImages() {
     onSuccess: (_, { publicId }) => {
       queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
       queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.cities() });
     },
   });
 }
@@ -125,6 +142,7 @@ export function useSetPrimaryPropertyImage() {
     onSuccess: (_, { publicId }) => {
       queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
       queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.cities() });
     },
   });
 }
@@ -137,6 +155,7 @@ export function useDeletePropertyImage() {
     onSuccess: (_, { publicId }) => {
       queryClient.invalidateQueries({ queryKey: propertyKeys.detail(publicId) });
       queryClient.invalidateQueries({ queryKey: propertyKeys.all });
+      queryClient.invalidateQueries({ queryKey: propertyKeys.cities() });
     },
   });
 }

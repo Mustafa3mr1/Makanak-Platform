@@ -7,6 +7,7 @@ import {
   Edit3,
   Eye,
   Trash2,
+  RotateCcw,
   Bed,
   Bath,
   Maximize2,
@@ -26,6 +27,7 @@ import { formatEgp, formatArea } from '@/shared/lib/formatters';
 import {
   useMyProperties,
   useDeleteProperty,
+  useReopenProperty,
 } from '@/features/properties/hooks/useProperties';
 import {
   getPropertyStatusBadge,
@@ -57,9 +59,11 @@ export const OwnerPropertiesPage: React.FC = () => {
     return true;
   });
   const deleteMutation = useDeleteProperty();
+  const reopenMutation = useReopenProperty();
   const { success: showSuccess, error: showError } = useToast();
 
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [reopenTargetId, setReopenTargetId] = useState<string | null>(null);
 
   const handleDelete = async () => {
     if (!deleteTargetId) return;
@@ -68,6 +72,19 @@ export const OwnerPropertiesPage: React.FC = () => {
       await deleteMutation.mutateAsync(deleteTargetId);
       showSuccess(t('common.success'), t('property.deleteSuccess'));
       setDeleteTargetId(null);
+    } catch (err: unknown) {
+      const apiErr = err as { detail?: string };
+      showError(apiErr?.detail || t('common.errorOccurred'));
+    }
+  };
+
+  const handleReopen = async () => {
+    if (!reopenTargetId) return;
+
+    try {
+      await reopenMutation.mutateAsync(reopenTargetId);
+      showSuccess(t('common.success'), t('property.reopenSuccess'));
+      setReopenTargetId(null);
     } catch (err: unknown) {
       const apiErr = err as { detail?: string };
       showError(apiErr?.detail || t('common.errorOccurred'));
@@ -319,32 +336,83 @@ export const OwnerPropertiesPage: React.FC = () => {
                       </Button>
                     </Link>
 
-                    <Link
-                      to={`/owner/properties/${prop.publicId}/edit`}
-                      className="flex-1"
-                    >
+                    {prop.status === 'Sold' ? (
                       <Button
-                        variant="secondary"
+                        variant="primary"
                         size="sm"
-                        leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+                        className="flex-1"
+                        leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                        onClick={() => setReopenTargetId(prop.publicId || null)}
                       >
-                        {t('common.edit')}
+                        {t('property.reopenProperty')}
                       </Button>
-                    </Link>
+                    ) : (
+                      <>
+                        <Link
+                          to={`/owner/properties/${prop.publicId}/edit`}
+                          className="flex-1"
+                        >
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+                          >
+                            {t('common.edit')}
+                          </Button>
+                        </Link>
 
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => setDeleteTargetId(prop.publicId || null)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          onClick={() => setDeleteTargetId(prop.publicId || null)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </Card>
               );
             })}
           </div>
         )}
+
+        {/* Reopen Confirmation Modal */}
+        <Modal
+          isOpen={reopenTargetId !== null}
+          onClose={() => setReopenTargetId(null)}
+          title={t('property.reopenConfirmTitle')}
+        >
+          <div className="space-y-5 py-4">
+            <div className="flex items-start gap-3 rounded-2xl bg-blue-50 p-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                <RotateCcw className="h-5 w-5" />
+              </div>
+
+              <p className="text-sm leading-6 text-slate-600">
+                {t('property.reopenConfirmDesc')}
+              </p>
+            </div>
+
+            <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+              <Button
+                variant="secondary"
+                onClick={() => setReopenTargetId(null)}
+              >
+                {t('common.cancel')}
+              </Button>
+
+              <Button
+                variant="primary"
+                isLoading={reopenMutation.isPending}
+                onClick={handleReopen}
+              >
+                <RotateCcw className="h-4 w-4" />
+                {t('property.reopenProperty')}
+              </Button>
+            </div>
+          </div>
+        </Modal>
 
         {/* Delete Confirmation Modal */}
         <Modal

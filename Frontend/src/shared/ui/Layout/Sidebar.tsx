@@ -348,7 +348,7 @@ export const Sidebar: React.FC = () => {
         onClick={() => setIsMobileOpen(true)}
         aria-label="Open navigation menu"
         aria-expanded={isMobileOpen}
-        className="fixed start-4 top-[84px] z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-lg transition-colors hover:bg-slate-50 md:hidden"
+        className="fixed start-4 top-[84px] z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-lg transition-colors hover:bg-slate-50 md:hidden print:hidden"
       >
         <Menu size={22} />
       </button>
@@ -359,7 +359,7 @@ export const Sidebar: React.FC = () => {
           type="button"
           aria-label="Close navigation menu"
           onClick={closeMobileSidebar}
-          className="fixed inset-0 z-[55] bg-slate-950/60 backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-[55] bg-slate-950/60 backdrop-blur-[2px] md:hidden print:hidden"
         />
       )}
 

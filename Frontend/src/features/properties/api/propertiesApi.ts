@@ -17,6 +17,7 @@ export interface PropertiesApi {
   getById(publicId: string): Promise<PropertyDetailsDto>;
   create(dto: CreatePropertyRequestDto): Promise<PropertyDetailsDto>;
   update(publicId: string, dto: UpdatePropertyRequestDto): Promise<PropertyDetailsDto>;
+  reopen(publicId: string): Promise<PropertyDetailsDto>;
   delete(publicId: string): Promise<void>;
   getMyProperties(page?: number, pageSize?: number): Promise<PropertyListItemDtoPagedResult>;
   uploadImages(publicId: string, files: File[]): Promise<PropertyImageItemDto[]>;
@@ -88,6 +89,13 @@ export const httpPropertiesApi: PropertiesApi = {
 
   async deleteImage(publicId, imageId) {
     await apiClient.delete(`/api/Properties/${publicId}/images/${imageId}`);
+  },
+
+  async reopen(publicId) {
+    const response = await apiClient.post<PropertyDetailsDto>(
+      `/api/Properties/${publicId}/reopen`
+    );
+    return response.data;
   },
 };
 
@@ -209,6 +217,11 @@ export const mockPropertiesApi: PropertiesApi = {
   },
 
   async deleteImage() {},
+
+  async reopen(publicId) {
+    const existing = await mockPropertiesApi.getById(publicId);
+    return { ...existing, status: 'Available' };
+  },
 };
 
 // Swappable wrapper: uses mock only when apiFlags.useMockProperties is explicitly true
@@ -259,5 +272,11 @@ export const propertiesApi: PropertiesApi = {
     return apiFlags.useMockProperties
       ? mockPropertiesApi.deleteImage(publicId, imageId)
       : httpPropertiesApi.deleteImage(publicId, imageId);
+  },
+
+  async reopen(publicId) {
+    return apiFlags.useMockProperties
+      ? mockPropertiesApi.reopen(publicId)
+      : httpPropertiesApi.reopen(publicId);
   },
 };

@@ -160,6 +160,25 @@ public class PropertiesController : ControllerBase
     }
 
     /// <summary>
+    /// Reopens a Sold property back to Available (Not Sold) if an accepted deal fell through,
+    /// atomically cancelling the previously accepted offer.
+    /// </summary>
+    [HttpPost("{publicId:guid}/reopen")]
+    [Authorize(Roles = "Owner")]
+    [ProducesResponseType(typeof(PropertyDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ReopenProperty(
+        [FromRoute] Guid publicId,
+        CancellationToken cancellationToken)
+    {
+        var ownerInternalId = _currentUserService.GetCurrentUserId();
+        var reopened = await _propertyService.ReopenPropertyAsync(publicId, ownerInternalId, cancellationToken);
+        return Ok(reopened);
+    }
+
+    /// <summary>
     /// Soft deletes a property listing owned by the caller.
     /// Preserves audit logs and negotiation history.
     /// </summary>

@@ -64,6 +64,15 @@ public sealed class OfferRepository : IOfferRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Offer>> GetAcceptedOffersByPropertyIdAsync(
+        long propertyId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Offers
+            .Where(o => o.PropertyId == propertyId && o.Status == OfferStatus.Accepted)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<PagedResult<OfferListItemDto>> GetSeekerOffersAsync(
         long seekerId,
         OfferStatus? statusFilter,

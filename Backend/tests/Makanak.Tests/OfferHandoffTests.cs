@@ -111,6 +111,9 @@ public class OfferHandoffTests
         await service.CounterOfferAsync(offer.PublicId, new CounterOfferRequestDto(1_900_000m), owner.Id);
         var acceptedBySeeker = await service.AcceptOfferAsync(offer.PublicId, seeker.Id);
         Assert.Equal(OfferStatus.Accepted, acceptedBySeeker.Status);
+        Assert.Null(acceptedBySeeker.OwnerContactInfo);
+        Assert.Null(acceptedBySeeker.OwnerViewingSchedule);
+        Assert.False(acceptedBySeeker.HasFlexibleSchedule);
 
         // Owner updates handoff details after Round 2 acceptance
         var updated = await service.UpdateOfferHandoffAsync(

@@ -8,7 +8,7 @@ import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 import { useToast } from '@/shared/ui/ToastContext';
-import { formatEgp } from '@/shared/lib/formatters';
+import { formatEgp, formatPriceInput } from '@/shared/lib/formatters';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { offerKeys, useCreateOffer } from '../hooks/useOffers';
 import { validateOfferPrice } from '../rules/negotiationEngine';
@@ -280,14 +280,14 @@ export const SubmitOfferModal: React.FC<SubmitOfferModalProps> = ({
           {/* Price Input */}
           <Input
             label={t('property.offerAmount')}
-            type="number"
+            type="text"
+            inputMode="decimal"
+            dir="ltr"
             required
-            min={1}
-            step="any"
             placeholder={t('property.offerAmountPlaceholder')}
             value={price}
             onChange={(e) => {
-              setPrice(e.target.value);
+              setPrice(formatPriceInput(e.target.value));
               if (error) setError(null);
             }}
             error={error || undefined}

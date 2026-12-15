@@ -55,7 +55,7 @@ export const OfferDetailsPage: React.FC = () => {
     ? t('nav.incomingOffers')
     : t('nav.offerHistory');
 
-  const { data: offer, isLoading, isError, refetch } = useOffer(publicId);
+  const { data: offer, isLoading, isError, error, refetch } = useOffer(publicId);
 
   const acceptMutation = useAcceptOffer();
   const rejectMutation = useRejectOffer();
@@ -106,18 +106,33 @@ export const OfferDetailsPage: React.FC = () => {
     );
   }
 
+  const isNotFound =
+    !publicId ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(publicId) ||
+    (error as { status?: number; response?: { status?: number } } | null)?.status === 404 ||
+    (error as { response?: { status?: number } } | null)?.response?.status === 404;
+
   if (isError || !offer) {
     return (
       <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4">
         <Card className="w-full max-w-md p-8 text-center border border-slate-200 bg-white shadow-sm rounded-2xl space-y-5">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-red-50 flex items-center justify-center">
-            <AlertCircle className="w-8 h-8 text-red-500" />
-          </div>
+          {isNotFound ? (
+            <p className="text-5xl font-black text-slate-300">404</p>
+          ) : (
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-red-50 flex items-center justify-center">
+              <AlertCircle className="w-8 h-8 text-red-500" />
+            </div>
+          )}
 
           <div className="space-y-2">
             <h2 className="text-xl font-bold text-[#142D4E]">
-              {t('common.errorOccurred')}
+              {isNotFound ? t('negotiation.offerNotFoundTitle') : t('common.errorOccurred')}
             </h2>
+            {isNotFound && (
+              <p className="text-sm text-slate-500">
+                {t('negotiation.offerNotFoundDesc')}
+              </p>
+            )}
           </div>
 
           <Link to={offersListPath} className="block">
@@ -140,6 +155,12 @@ export const OfferDetailsPage: React.FC = () => {
     offer.latestPrice,
     offer.myOfferPrice
   );
+
+  const isWithdrawn =
+    offer.status === 'Rejected' &&
+    (offer.history ?? []).some(
+      (h) => h.actionType === 'Rejected' && h.actorRole?.toLowerCase() === 'seeker'
+    );
 
   const isPropertySold = offer.property?.status === 'Sold';
 
@@ -307,6 +328,7 @@ export const OfferDetailsPage: React.FC = () => {
             <OfferStatusBadge
               status={offer.status}
               roundNumber={offer.roundNumber}
+              isWithdrawn={isWithdrawn}
             />
           </div>
         </div>

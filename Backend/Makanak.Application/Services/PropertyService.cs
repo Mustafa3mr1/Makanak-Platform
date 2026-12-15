@@ -69,8 +69,11 @@ public sealed class PropertyService : IPropertyService
 
         bool callerIsOwner = callerInternalId.HasValue && property.OwnerId == callerInternalId.Value;
 
-        // Only Available, visible properties are public. Otherwise -> 404 for non-owners (IDOR safe).
-        if ((property.Status != PropertyStatus.Available || property.IsHidden || !property.Owner.IsActive) && !callerIsOwner && !callerIsAdmin)
+        // Available and Sold visible properties are public. Pending, hidden, or suspended-owner properties -> 404 for non-owners.
+        bool isPubliclyVisible = (property.Status == PropertyStatus.Available || property.Status == PropertyStatus.Sold)
+            && !property.IsHidden
+            && property.Owner.IsActive;
+        if (!isPubliclyVisible && !callerIsOwner && !callerIsAdmin)
             return null;
 
         return MapToDetailsDto(
@@ -154,6 +157,52 @@ public sealed class PropertyService : IPropertyService
             property.Owner?.FullName ?? string.Empty,
             property.Owner?.PublicId ?? Guid.Empty,
             callerIsOwner: true);
+    }
+
+    public async Task<PropertyDetailsDto> ReopenPropertyAsync(
+        Guid publicId,
+        long ownerInternalId,
+        CancellationToken cancellationToken = default)
+    {
+        PropertyDetailsDto? result = null;
+
+        await _unitOfWork.ExecuteTransactionAsync(async () =>
+        {
+            var property = await _unitOfWork.Properties.GetByPublicIdWithImagesAndOwnerAsync(publicId, cancellationToken);
+            if (property == null || property.OwnerId != ownerInternalId)
+            {
+                throw new NotFoundException($"Property '{publicId}' not found.");
+            }
+
+            property.Reopen();
+
+            var acceptedOffers = await _unitOfWork.Offers.GetAcceptedOffersByPropertyIdAsync(property.Id, cancellationToken);
+            foreach (var offer in acceptedOffers)
+            {
+                offer.CancelAcceptedDeal();
+                _unitOfWork.Offers.Update(offer);
+
+                var history = NegotiationHistory.Record(
+                    offerId: offer.Id,
+                    actionByUserId: ownerInternalId,
+                    actionType: NegotiationActionType.Rejected,
+                    proposedPrice: offer.CounterPrice ?? offer.InitialPrice,
+                    roundNumber: offer.RoundNumber);
+
+                _unitOfWork.NegotiationHistories.Add(history);
+            }
+
+            _unitOfWork.Properties.Update(property);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            result = MapToDetailsDto(
+                property,
+                property.Owner?.FullName ?? string.Empty,
+                property.Owner?.PublicId ?? Guid.Empty,
+                callerIsOwner: true);
+        }, cancellationToken);
+
+        return result!;
     }
 
     public async Task SoftDeletePropertyAsync(

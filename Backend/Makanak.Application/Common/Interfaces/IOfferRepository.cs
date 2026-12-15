@@ -18,6 +18,7 @@ public interface IOfferRepository
     Task<bool> HasActiveOfferAsync(long propertyId, long seekerId, CancellationToken cancellationToken = default);
     Task<int> CountPendingOffersBySeekerAsync(long seekerId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Offer>> GetPendingOffersByPropertyIdAsync(long propertyId, long excludeOfferId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Offer>> GetAcceptedOffersByPropertyIdAsync(long propertyId, CancellationToken cancellationToken = default);
     Task<PagedResult<OfferListItemDto>> GetSeekerOffersAsync(long seekerId, OfferStatus? statusFilter, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<PagedResult<OfferListItemDto>> GetOwnerIncomingOffersAsync(long ownerId, OfferStatus? statusFilter, Guid? propertyPublicId, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<(int PendingOffers, int TotalOffers, int AcceptedDeals, int RejectedOffers)> GetOwnerOfferCountsAsync(long ownerId, CancellationToken cancellationToken = default);

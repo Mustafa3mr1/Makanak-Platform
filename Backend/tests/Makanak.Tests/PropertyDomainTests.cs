@@ -99,6 +99,22 @@ public class PropertyDomainTests
     }
 
     [Fact]
+    public void Property_Reopen_ShouldSetSoldPropertyBackToAvailable_AndThrowWhenNotSoldOrHidden()
+    {
+        var property = Property.Create(1, "Title", "Desc", 1000m, PropertyType.Apartment, ListingType.Sale, "City", "Addr", 1, 1, 100m);
+
+        Assert.Throws<InvalidPropertyOperationException>(() => property.Reopen());
+
+        property.MarkAsSold();
+        property.SetVisibility(true);
+        Assert.Throws<InvalidPropertyOperationException>(() => property.Reopen());
+
+        property.SetVisibility(false);
+        property.Reopen();
+        Assert.Equal(PropertyStatus.Available, property.Status);
+    }
+
+    [Fact]
     public void Property_SoftDelete_ShouldSetIsDeletedAndDeletedAt()
     {
         var property = Property.Create(1, "Title", "Desc", 1000m, PropertyType.Apartment, ListingType.Sale, "City", "Addr", 1, 1, 100m);

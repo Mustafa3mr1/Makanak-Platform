@@ -126,6 +126,16 @@ public class Offer : BaseEntity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>Cancels an Accepted offer when the owner reopens the property as Available.</summary>
+    public void CancelAcceptedDeal()
+    {
+        if (Status != OfferStatus.Accepted)
+            throw new InvalidOfferOperationException("Only an accepted offer can be cancelled when reopening a property.");
+
+        Status = OfferStatus.Rejected;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     /// <summary>
     /// Pure domain function: calculates the list of allowed actions ("accept" | "counter" | "reject")
     /// for a given caller role and property state.
