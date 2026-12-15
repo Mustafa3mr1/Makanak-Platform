@@ -13,6 +13,15 @@ public record PropertyImageItemDto(
     bool IsPrimary
 );
 
+public record CityOptionDto(
+    string Value,
+    string CanonicalKey,
+    string EnglishName,
+    string ArabicName,
+    IReadOnlyList<string> Aliases,
+    bool IsKnown
+);
+
 public record PropertyListItemDto(
     Guid PublicId,
     string Title,

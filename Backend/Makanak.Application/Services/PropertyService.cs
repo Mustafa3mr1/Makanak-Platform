@@ -1,5 +1,6 @@
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
+using Makanak.Application.Common;
 using Makanak.Application.DTOs.Properties;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
@@ -39,7 +40,7 @@ public sealed class PropertyService : IPropertyService
             price: request.Price,
             propertyType: request.PropertyType,
             listingType: request.ListingType,
-            city: request.City,
+            city: CanonicalizeCity(request.City),
             address: request.Address,
             bedrooms: request.Bedrooms,
             bathrooms: request.Bathrooms,
@@ -86,6 +87,12 @@ public sealed class PropertyService : IPropertyService
         return await _unitOfWork.Properties.GetPagedListAsync(filter, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CityOptionDto>> GetCitiesAsync(CancellationToken cancellationToken = default)
+    {
+        var databaseCities = await _unitOfWork.Properties.GetDistinctCitiesAsync(cancellationToken);
+        return EgyptianCityCatalog.MergeWithDatabaseCities(databaseCities);
+    }
+
     public async Task<PagedResult<PropertyListItemDto>> GetOwnerPropertiesAsync(
         long ownerInternalId,
         PropertyStatus? status,
@@ -122,7 +129,7 @@ public sealed class PropertyService : IPropertyService
             price: request.Price,
             propertyType: request.PropertyType,
             listingType: request.ListingType,
-            city: request.City,
+            city: CanonicalizeCity(request.City),
             address: request.Address,
             bedrooms: request.Bedrooms,
             bathrooms: request.Bathrooms,
@@ -276,6 +283,9 @@ public sealed class PropertyService : IPropertyService
             IsHidden: property.IsHidden
         );
     }
+
+    private static string CanonicalizeCity(string city) =>
+        EgyptianCityCatalog.Resolve(city)?.EnglishName ?? city.Trim();
 
     private static Features ParseFeatures(IReadOnlyList<string>? features)
     {

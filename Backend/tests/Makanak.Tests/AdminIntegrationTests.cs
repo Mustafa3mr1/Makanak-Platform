@@ -349,6 +349,33 @@ public class AdminIntegrationTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task AdminPropertySearch_ResolvesArabicAndEnglishCityAliases()
+    {
+        var (adminToken, _) = await CreateAdminAsync();
+        var owner = await RegisterAsync(UserType.Owner);
+        Authenticate(owner.Token);
+        var create = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+            "Admin Arabic Search Listing", "Admin search description", 1000000m,
+            ListingType.Sale, PropertyType.Apartment, "Sheikh Zayed City", "District 4",
+            2, 1, 90m, null, null, Array.Empty<string>()));
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var property = (await create.Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions))!;
+
+        Authenticate(adminToken);
+        var arabicResponse = await _client.GetAsync("/api/admin/properties?search=%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B2%D8%A7%D9%8A%D8%AF&page=1&pageSize=50");
+        var englishResponse = await _client.GetAsync("/api/admin/properties?search=Sheikh%20Zayed&page=1&pageSize=50");
+        var arabic = await arabicResponse.Content.ReadFromJsonAsync<PagedResult<AdminPropertyItemDto>>(JsonOptions);
+        var english = await englishResponse.Content.ReadFromJsonAsync<PagedResult<AdminPropertyItemDto>>(JsonOptions);
+
+        Assert.Equal(HttpStatusCode.OK, arabicResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, englishResponse.StatusCode);
+        Assert.Contains(arabic!.Items, item => item.PublicId == property.PublicId);
+        Assert.Equal(
+            arabic.Items.Select(item => item.PublicId).Order().ToArray(),
+            english!.Items.Select(item => item.PublicId).Order().ToArray());
+    }
+
+    [Fact]
     public async Task Admin_ToggleUnknownPublicIds_Return404()
     {
         var (adminToken, _) = await CreateAdminAsync();
