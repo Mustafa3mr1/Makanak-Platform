@@ -40,7 +40,8 @@ public sealed class PropertyRepository : IPropertyRepository
 
     public async Task<PagedResult<PropertyListItemDto>> GetPagedListAsync(
         PropertyFilterQueryDto filter,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<string>? cityAliases = null)
     {
         // Public listings: Available and visible only (soft-delete handled by query filter)
         var query = _context.Properties
@@ -54,20 +55,9 @@ public sealed class PropertyRepository : IPropertyRepository
 
         if (!string.IsNullOrWhiteSpace(filter.City))
         {
-            var knownCity = EgyptianCityCatalog.Resolve(filter.City);
-            if (knownCity is not null)
-            {
-                var cityAliases = knownCity.AllNames
-                    .Select(name => name.Trim().ToLowerInvariant())
-                    .Distinct()
-                    .ToArray();
-                query = query.Where(p => cityAliases.Contains(p.City.Trim().ToLower()));
-            }
-            else
-            {
-                var city = filter.City.Trim().ToLowerInvariant();
-                query = query.Where(p => p.City.Trim().ToLower() == city);
-            }
+            var aliases = (cityAliases ?? EgyptianCityCatalog.GetSearchTerms(filter.City))
+                .Select(name => name.Trim().ToLowerInvariant()).Distinct().ToArray();
+            query = query.Where(p => aliases.Contains(p.City.Trim().ToLower()));
         }
 
         if (filter.PropertyType != null && filter.PropertyType.Count > 0)

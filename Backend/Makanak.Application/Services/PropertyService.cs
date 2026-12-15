@@ -84,7 +84,14 @@ public sealed class PropertyService : IPropertyService
         PropertyFilterQueryDto filter,
         CancellationToken cancellationToken = default)
     {
-        return await _unitOfWork.Properties.GetPagedListAsync(filter, cancellationToken);
+        IReadOnlyList<string>? cityAliases = null;
+        if (!string.IsNullOrWhiteSpace(filter.City) && EgyptianCityCatalog.Resolve(filter.City) is null)
+        {
+            var storedCities = await _unitOfWork.Properties.GetDistinctCitiesAsync(cancellationToken);
+            cityAliases = EgyptianCityCatalog.ResolveStoredCityVariants(filter.City, storedCities);
+        }
+
+        return await _unitOfWork.Properties.GetPagedListAsync(filter, cancellationToken, cityAliases);
     }
 
     public async Task<IReadOnlyList<CityOptionDto>> GetCitiesAsync(CancellationToken cancellationToken = default)

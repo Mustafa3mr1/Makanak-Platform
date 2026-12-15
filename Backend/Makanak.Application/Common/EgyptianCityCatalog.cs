@@ -100,6 +100,27 @@ public static class EgyptianCityCatalog
             : city.AllNames.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
+    /// <summary>
+    /// Resolves unknown input to matching stored city spellings by normalized
+    /// equality. Only distinct city strings are inspected; property rows stay
+    /// in the database query.
+    /// </summary>
+    public static IReadOnlyList<string> ResolveStoredCityVariants(string? value, IEnumerable<string> storedCities)
+    {
+        var knownCity = Resolve(value);
+        if (knownCity is not null) return knownCity.AllNames;
+        if (string.IsNullOrWhiteSpace(value)) return Array.Empty<string>();
+
+        var normalized = Normalize(value);
+        if (normalized.Length == 0) return [value.Trim()];
+
+        var matches = storedCities
+            .Where(city => Normalize(city) == normalized)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        return matches.Length > 0 ? matches : [value.Trim()];
+    }
+
     public static IReadOnlyList<CityOptionDto> MergeWithDatabaseCities(IEnumerable<string> databaseCities)
     {
         var options = KnownOptions.ToList();
