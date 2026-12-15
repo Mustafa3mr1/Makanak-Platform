@@ -1,10 +1,14 @@
 import { create } from 'zustand';
+import { useCurrentUserIdentity } from '@/features/auth/store/currentUserIdentity';
 import type { PropertyListItemDto } from '@/shared/api/types';
 
 export const MAX_COMPARE_ITEMS = 3;
 
-const FAVORITES_KEY = 'makanak_favorites';
+const LEGACY_FAVORITES_KEY = 'makanak_favorites';
 const COMPARE_KEY = 'makanak_compare';
+
+export const favoritesStorageKey = (publicId: string | null | undefined) =>
+  publicId ? `makanak_favorites_${publicId}` : 'makanak_favorites_guest';
 
 function loadList(key: string): PropertyListItemDto[] {
   try {
@@ -28,19 +32,36 @@ function saveList(key: string, list: PropertyListItemDto[]): void {
 }
 
 interface PropertyToolsState {
+  favoritesIdentity: string;
   favorites: PropertyListItemDto[];
   compareList: PropertyListItemDto[];
   toggleFavorite: (property: PropertyListItemDto) => boolean;
   removeFavorite: (publicId: string) => void;
   clearFavorites: () => void;
+  activateFavoritesIdentity: (publicId: string | null | undefined) => void;
   toggleCompare: (property: PropertyListItemDto) => 'added' | 'removed' | 'full';
   removeFromCompare: (publicId: string) => void;
   clearCompare: () => void;
 }
 
-export const usePropertyToolsStore = create<PropertyToolsState>((set, get) => ({
-  favorites: loadList(FAVORITES_KEY),
+// The old list was global and cannot safely be attributed to any account.
+// Drop it once when this module loads; never migrate it to a user or guest.
+try {
+  if (typeof window !== 'undefined') window.localStorage?.removeItem(LEGACY_FAVORITES_KEY);
+} catch {
+  // Storage may be unavailable or blocked by browser settings.
+}
+
+const usePropertyToolsState = create<PropertyToolsState>((set, get) => ({
+  favoritesIdentity: favoritesStorageKey(null),
+  favorites: loadList(favoritesStorageKey(null)),
   compareList: loadList(COMPARE_KEY),
+
+  activateFavoritesIdentity: (publicId) => {
+    const key = favoritesStorageKey(publicId);
+    if (get().favoritesIdentity === key) return;
+    set({ favoritesIdentity: key, favorites: loadList(key) });
+  },
 
   toggleFavorite: (property) => {
     const id = property.publicId;
@@ -50,19 +71,19 @@ export const usePropertyToolsStore = create<PropertyToolsState>((set, get) => ({
     const next = exists
       ? current.filter((p) => p.publicId !== id)
       : [property, ...current];
-    saveList(FAVORITES_KEY, next);
+    saveList(get().favoritesIdentity, next);
     set({ favorites: next });
     return !exists;
   },
 
   removeFavorite: (publicId) => {
     const next = get().favorites.filter((p) => p.publicId !== publicId);
-    saveList(FAVORITES_KEY, next);
+    saveList(get().favoritesIdentity, next);
     set({ favorites: next });
   },
 
   clearFavorites: () => {
-    saveList(FAVORITES_KEY, []);
+    saveList(get().favoritesIdentity, []);
     set({ favorites: [] });
   },
 
@@ -97,3 +118,22 @@ export const usePropertyToolsStore = create<PropertyToolsState>((set, get) => ({
     set({ compareList: [] });
   },
 }));
+
+type PropertyToolsSelector<T> = (state: PropertyToolsState) => T;
+
+// Guard the brief interval between the auth store and favorites store updates.
+// A mismatched identity always renders an empty list, never another account's data.
+export function usePropertyToolsStore<T = PropertyToolsState>(
+  selector: PropertyToolsSelector<T> = ((state) => state as unknown as T)
+) {
+  const publicId = useCurrentUserIdentity((state) => state.publicId);
+  const state = usePropertyToolsState();
+  const scopedState = state.favoritesIdentity === favoritesStorageKey(publicId)
+    ? state
+    : { ...state, favorites: [] };
+  return selector(scopedState);
+}
+
+export function activatePropertyToolsIdentity(publicId: string | null | undefined): void {
+  usePropertyToolsState.getState().activateFavoritesIdentity(publicId);
+}
