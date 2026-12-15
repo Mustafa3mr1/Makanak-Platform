@@ -2574,6 +2574,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/PropertyStatus"
+          },
+          "isHidden": {
+            "type": "boolean"
+          },
+          "isCounterpartyActive": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -2738,6 +2744,9 @@
           "rowVersion": {
             "type": "string",
             "nullable": true
+          },
+          "isHidden": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -2816,6 +2825,9 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "isHidden": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
