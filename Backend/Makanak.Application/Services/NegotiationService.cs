@@ -32,6 +32,11 @@ public sealed class NegotiationService : INegotiationService
             throw new NotFoundException($"Property with identifier '{request.PropertyPublicId}' was not found.");
         }
 
+        if (!property.Owner.IsActive)
+        {
+            throw new PropertyUnavailableException("This property is not currently available for offers.");
+        }
+
         // Rule: Offers are only allowed on Available properties
         property.EnsureIsAvailable();
 
@@ -122,6 +127,14 @@ public sealed class NegotiationService : INegotiationService
             throw new PropertyUnavailableException("Cannot counter an offer on a hidden property.");
         }
 
+        var allowedActions = offer.GetAllowedActions(
+            "Owner", offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden,
+            offer.Property.Owner.IsActive, offer.Seeker.IsActive);
+        if (!allowedActions.Contains("counter"))
+        {
+            throw new ForbiddenActionException("Negotiation is paused because one of the accounts is suspended.");
+        }
+
         if (request.CounterPrice <= offer.InitialPrice)
         {
             throw new InvalidOfferOperationException(
@@ -171,7 +184,8 @@ public sealed class NegotiationService : INegotiationService
         }
 
         string role = isOwner ? "Owner" : "Seeker";
-        var allowedActions = offer.GetAllowedActions(role, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden);
+        var allowedActions = offer.GetAllowedActions(role, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden,
+            offer.Property.Owner.IsActive, offer.Seeker.IsActive);
         if (!allowedActions.Contains("accept"))
         {
             throw new ForbiddenActionException($"You are not permitted to accept this offer in its current state ('{offer.Status}').");
@@ -302,7 +316,8 @@ public sealed class NegotiationService : INegotiationService
         }
 
         string role = isOwner ? "Owner" : "Seeker";
-        var allowedActions = offer.GetAllowedActions(role, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden);
+        var allowedActions = offer.GetAllowedActions(role, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden,
+            offer.Property.Owner.IsActive, offer.Seeker.IsActive);
         if (!allowedActions.Contains("reject"))
         {
             throw new ForbiddenActionException($"You are not permitted to reject this offer in its current state ('{offer.Status}').");
@@ -353,7 +368,8 @@ public sealed class NegotiationService : INegotiationService
             }
         }
 
-        var allowedActions = offer.GetAllowedActions("Seeker", offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden);
+        var allowedActions = offer.GetAllowedActions("Seeker", offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden,
+            offer.Property.Owner.IsActive, offer.Seeker.IsActive);
         if (!allowedActions.Contains("reject"))
         {
             throw new ForbiddenActionException($"You are not permitted to withdraw this offer in its current state ('{offer.Status}').");
@@ -430,7 +446,8 @@ public sealed class NegotiationService : INegotiationService
         bool isOwner = offer.Property.OwnerId == callerInternalId;
         string callerRole = isOwner ? "Owner" : "Seeker";
 
-        var allowedActions = offer.GetAllowedActions(callerRole, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden);
+        var allowedActions = offer.GetAllowedActions(callerRole, offer.Property.Status, offer.Property.IsDeleted, offer.Property.IsHidden,
+            offer.Property.Owner.IsActive, offer.Seeker.IsActive);
 
         var counterparty = isOwner
             ? new OfferCounterpartyDto(offer.Seeker.PublicId, offer.Seeker.FullName)
@@ -458,7 +475,9 @@ public sealed class NegotiationService : INegotiationService
                 offer.Property.City,
                 primaryImage,
                 offer.Property.ListingType,
-                offer.Property.Status
+                offer.Property.Status,
+                offer.Property.IsHidden,
+                isOwner ? offer.Seeker.IsActive : offer.Property.Owner.IsActive
             ),
             Counterparty: counterparty,
             MyOfferPrice: offer.InitialPrice,

@@ -1,5 +1,6 @@
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
+using Makanak.Application.Common;
 using Makanak.Application.DTOs.Properties;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
@@ -39,7 +40,7 @@ public sealed class PropertyService : IPropertyService
             price: request.Price,
             propertyType: request.PropertyType,
             listingType: request.ListingType,
-            city: request.City,
+            city: CanonicalizeCity(request.City),
             address: request.Address,
             bedrooms: request.Bedrooms,
             bathrooms: request.Bathrooms,
@@ -59,6 +60,7 @@ public sealed class PropertyService : IPropertyService
     public async Task<PropertyDetailsDto?> GetPropertyByPublicIdAsync(
         Guid publicId,
         long? callerInternalId = null,
+        bool callerIsAdmin = false,
         CancellationToken cancellationToken = default)
     {
         var property = await _unitOfWork.Properties.GetByPublicIdWithImagesAndOwnerAsync(publicId, cancellationToken);
@@ -68,7 +70,7 @@ public sealed class PropertyService : IPropertyService
         bool callerIsOwner = callerInternalId.HasValue && property.OwnerId == callerInternalId.Value;
 
         // Only Available, visible properties are public. Otherwise -> 404 for non-owners (IDOR safe).
-        if ((property.Status != PropertyStatus.Available || property.IsHidden) && !callerIsOwner)
+        if ((property.Status != PropertyStatus.Available || property.IsHidden || !property.Owner.IsActive) && !callerIsOwner && !callerIsAdmin)
             return null;
 
         return MapToDetailsDto(
@@ -82,7 +84,20 @@ public sealed class PropertyService : IPropertyService
         PropertyFilterQueryDto filter,
         CancellationToken cancellationToken = default)
     {
-        return await _unitOfWork.Properties.GetPagedListAsync(filter, cancellationToken);
+        IReadOnlyList<string>? cityAliases = null;
+        if (!string.IsNullOrWhiteSpace(filter.City) && EgyptianCityCatalog.Resolve(filter.City) is null)
+        {
+            var storedCities = await _unitOfWork.Properties.GetDistinctCitiesAsync(cancellationToken);
+            cityAliases = EgyptianCityCatalog.ResolveStoredCityVariants(filter.City, storedCities);
+        }
+
+        return await _unitOfWork.Properties.GetPagedListAsync(filter, cancellationToken, cityAliases);
+    }
+
+    public async Task<IReadOnlyList<CityOptionDto>> GetCitiesAsync(CancellationToken cancellationToken = default)
+    {
+        var databaseCities = await _unitOfWork.Properties.GetDistinctCitiesAsync(cancellationToken);
+        return EgyptianCityCatalog.MergeWithDatabaseCities(databaseCities);
     }
 
     public async Task<PagedResult<PropertyListItemDto>> GetOwnerPropertiesAsync(
@@ -121,7 +136,7 @@ public sealed class PropertyService : IPropertyService
             price: request.Price,
             propertyType: request.PropertyType,
             listingType: request.ListingType,
-            city: request.City,
+            city: CanonicalizeCity(request.City),
             address: request.Address,
             bedrooms: request.Bedrooms,
             bathrooms: request.Bathrooms,
@@ -271,9 +286,13 @@ public sealed class PropertyService : IPropertyService
             Features: featuresList,
             Images: images,
             Owner: new PropertyOwnerDto(ownerPublicId, ownerFullName),
-            RowVersion: callerIsOwner ? Convert.ToBase64String(property.RowVersion) : null
+            RowVersion: callerIsOwner ? Convert.ToBase64String(property.RowVersion) : null,
+            IsHidden: property.IsHidden
         );
     }
+
+    private static string CanonicalizeCity(string city) =>
+        EgyptianCityCatalog.Resolve(city)?.EnglishName ?? city.Trim();
 
     private static Features ParseFeatures(IReadOnlyList<string>? features)
     {

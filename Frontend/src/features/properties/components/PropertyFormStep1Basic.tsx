@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import type { PropertyType, ListingType } from '@/shared/api/types';
+import { LISTING_TYPES, PROPERTY_TYPES } from '@/shared/api/enumValues';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
 
@@ -46,22 +47,14 @@ export const PropertyFormStep1Basic: React.FC<{
 
   const currentListingType = watch('listingType');
 
-  const propertyTypes: PropertyType[] = [
-    'Apartment',
-    'Villa',
-    'Duplex',
-    'Townhouse',
-    'Office',
-  ];
-
   const listingOptions = [
     {
-      value: 'Sale' as ListingType,
+      value: LISTING_TYPES[0],
       label: t('property.forSale'),
       icon: <Tag size={20} />,
     },
     {
-      value: 'Rent' as ListingType,
+      value: LISTING_TYPES[1],
       label: t('property.forRent'),
       icon: <KeyRound size={20} />,
     },
@@ -158,7 +151,7 @@ export const PropertyFormStep1Basic: React.FC<{
 
           <Select
             label=""
-            options={propertyTypes.map((pt) => ({
+            options={PROPERTY_TYPES.map((pt) => ({
               label: t(`property.${pt.toLowerCase()}`),
               value: pt,
             }))}

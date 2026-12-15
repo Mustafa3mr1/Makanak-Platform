@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type { AuthResponseDto, UserProfileDto } from '@/shared/api/types';
 import { apiBaseUrl } from '@/shared/api/env';
+import { activatePropertyToolsIdentity } from '@/features/properties/store/propertyToolsStore';
+import { setCurrentUserIdentity } from './currentUserIdentity';
 
 interface AuthState {
   token: string | null;
@@ -89,6 +91,8 @@ const getInitialState = (): StoredSession => {
 };
 
 const initialSession = getInitialState();
+setCurrentUserIdentity(initialSession.user?.publicId ?? null);
+activatePropertyToolsIdentity(initialSession.user?.publicId ?? null);
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   token: initialSession.token,
@@ -109,6 +113,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     };
 
     persist(session);
+    activatePropertyToolsIdentity(session.user?.publicId ?? null);
 
     set({
       token: session.token,
@@ -116,11 +121,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: session.user,
       isAuthenticated: !!session.token,
     });
+    setCurrentUserIdentity(session.user?.publicId ?? null);
   },
 
   clearSession: () => {
     persist(EMPTY_SESSION);
+    activatePropertyToolsIdentity(null);
     set({ ...EMPTY_SESSION, isAuthenticated: false });
+    setCurrentUserIdentity(null);
   },
 
   logout: () => {

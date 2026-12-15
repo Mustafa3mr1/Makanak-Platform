@@ -98,7 +98,9 @@ public sealed class OfferRepository : IOfferRepository
                     o.Property.Images.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
                         ?? o.Property.Images.Select(i => i.ImageUrl).FirstOrDefault(),
                     o.Property.ListingType,
-                    o.Property.Status
+                    o.Property.Status,
+                    o.Property.IsHidden,
+                    o.Property.Owner.IsActive
                 ),
                 new OfferCounterpartyDto(
                     o.Property.Owner.PublicId,
@@ -156,7 +158,9 @@ public sealed class OfferRepository : IOfferRepository
                     o.Property.Images.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
                         ?? o.Property.Images.Select(i => i.ImageUrl).FirstOrDefault(),
                     o.Property.ListingType,
-                    o.Property.Status
+                    o.Property.Status,
+                    o.Property.IsHidden,
+                    o.Seeker.IsActive
                 ),
                 new OfferCounterpartyDto(
                     o.Seeker.PublicId,

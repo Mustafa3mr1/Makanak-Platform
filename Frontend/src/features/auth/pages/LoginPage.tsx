@@ -46,6 +46,7 @@ export const LoginPage: React.FC = () => {
     i18n.language?.startsWith('ar');
 
   const returnUrl = searchParams.get('returnUrl');
+  const sessionExpired = searchParams.get('sessionExpired') === '1';
 
   const {
     register,
@@ -224,6 +225,12 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <Card className="rounded-3xl border border-slate-100 bg-white p-6 shadow-[0_20px_60px_-20px_rgba(20,45,78,0.18)] sm:p-8">
+            {sessionExpired && (
+              <div role="status" className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                <span>{t('auth.sessionExpiredNotice')}</span>
+              </div>
+            )}
             {apiError && (
               <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />

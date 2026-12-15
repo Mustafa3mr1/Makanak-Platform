@@ -121,6 +121,7 @@ public class OffersController : ControllerBase
     /// Submits a counter-offer. Enforces maximum 2-round negotiation invariant.
     /// </summary>
     [HttpPut("{publicId:guid}/counter")]
+    [Authorize(Roles = "Owner")]
     [ProducesResponseType(typeof(OfferDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -147,6 +148,7 @@ public class OffersController : ControllerBase
     /// </summary>
     [HttpPut("{publicId:guid}/accept")]
     [HttpPost("{publicId:guid}/accept")]
+    [Authorize(Roles = "Owner,Seeker")]
     [ProducesResponseType(typeof(OfferDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -201,6 +203,7 @@ public class OffersController : ControllerBase
     /// Explicitly rejects an offer (or withdraws if seeker on pending offer).
     /// </summary>
     [HttpPut("{publicId:guid}/reject")]
+    [Authorize(Roles = "Owner,Seeker")]
     [ProducesResponseType(typeof(OfferDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -219,6 +222,7 @@ public class OffersController : ControllerBase
     /// Delegates to the same domain withdrawal rule as seeker reject on Pending offers.
     /// </summary>
     [HttpPut("{publicId:guid}/withdraw")]
+    [Authorize(Roles = "Seeker")]
     [ProducesResponseType(typeof(OfferDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

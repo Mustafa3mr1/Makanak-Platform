@@ -65,6 +65,9 @@ export const OfferCard: React.FC<OfferCardProps> = ({
                 {propertyStatusBadge.label}
               </Badge>
             )}
+            {offer.property?.isHidden && (
+              <Badge variant="error" size="sm">{t('admin.hidden')}</Badge>
+            )}
             {offer.status === 'Accepted' && (
               <Badge variant="success" size="sm">
                 {t('handoff.readyIndicator')}
@@ -76,6 +79,13 @@ export const OfferCard: React.FC<OfferCardProps> = ({
           <h3 className="text-base font-bold text-text-primary truncate">
             {offer.property?.title || 'Property Offer'}
           </h3>
+
+          {offer.property?.isHidden && (
+            <p className="text-xs text-amber-700">{t('negotiation.hiddenPropertyNotice')}</p>
+          )}
+          {offer.property?.isCounterpartyActive === false && (offer.status === 'Pending' || offer.status === 'Countered') && (
+            <p className="text-xs text-amber-700">{t('negotiation.suspendedCounterpartyNotice')}</p>
+          )}
 
           {/* City / Address */}
           {offer.property?.city && (

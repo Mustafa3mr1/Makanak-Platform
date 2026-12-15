@@ -53,6 +53,16 @@ public class PropertiesController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Returns the bilingual city catalog merged with cities in saved listings.</summary>
+    [HttpGet("cities")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<CityOptionDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCities(CancellationToken cancellationToken)
+    {
+        var cities = await _propertyService.GetCitiesAsync(cancellationToken);
+        return Ok(cities);
+    }
+
     /// <summary>
     /// Retrieves full details of a property by PublicId.
     /// Returns 404 if the property is non-available and the caller is not the owner (IDOR protection).
@@ -69,7 +79,8 @@ public class PropertiesController : ControllerBase
             ? _currentUserService.GetCurrentUserId()
             : null;
 
-        var property = await _propertyService.GetPropertyByPublicIdAsync(publicId, callerId, cancellationToken);
+        var property = await _propertyService.GetPropertyByPublicIdAsync(
+            publicId, callerId, User.IsInRole("Admin"), cancellationToken);
         if (property == null)
         {
             return NotFound(new { code = "not_found", message = $"Property '{publicId}' was not found." });

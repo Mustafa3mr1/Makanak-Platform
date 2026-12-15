@@ -1,45 +1,62 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { Building2, Eye, EyeOff, AlertTriangle, Search } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Pagination } from '@/shared/ui/Pagination';
+import { Input } from '@/shared/ui/Input';
 import { useToast } from '@/shared/ui/ToastContext';
 import { formatEgp, formatArea } from '@/shared/lib/formatters';
-import { getPropertyStatusBadge, getListingTypeBadge } from '@/features/properties/utils';
+import { getPropertyStatusBadge, getListingTypeBadge, getPropertyTypeLabel } from '@/features/properties/utils';
 import { adminApi } from '../api/adminApi';
+import type { PropertyStatus } from '@/shared/api/types';
 
 export const AdminPropertiesPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.dir() === 'rtl' || i18n.language?.startsWith('ar');
   const [searchParams, setSearchParams] = useSearchParams();
-  const statusFilter = (searchParams.get('status') as 'Available' | 'Pending' | 'Sold' | null) ?? undefined;
+  const statusFilter = (searchParams.get('status') as PropertyStatus | null) ?? undefined;
+  const search = searchParams.get('search') ?? '';
+  const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
   const { success, error } = useToast();
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  useEffect(() => {
-    setPage(1);
-  }, [statusFilter]);
-
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'properties', statusFilter ?? 'all', page],
-    queryFn: () => adminApi.getProperties({ status: statusFilter, page, pageSize }),
+    queryKey: ['admin', 'properties', statusFilter ?? 'all', search, page, pageSize],
+    queryFn: () => adminApi.getProperties({ status: statusFilter, search: search || undefined, page, pageSize }),
   });
   const properties = data?.items ?? [];
   const totalPages = data?.totalPages ?? 1;
+
+  const updateSearch = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (value.trim()) nextParams.set('search', value);
+    else nextParams.delete('search');
+    nextParams.delete('page');
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const updatePage = (nextPage: number) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextPage > 1) nextParams.set('page', String(nextPage));
+    else nextParams.delete('page');
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const toggleMutation = useMutation({
     mutationFn: (id: string) => adminApi.togglePropertyVisibility(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'properties'] });
+      queryClient.invalidateQueries({ queryKey: ['properties'] });
+      queryClient.invalidateQueries({ queryKey: ['offers'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       success(t('common.success'), t('admin.propertyVisibilityUpdated'));
     },
     onError: (err: unknown) => {
@@ -61,13 +78,23 @@ export const AdminPropertiesPage: React.FC = () => {
             <span>{isRTL ? `الحالة: ${statusFilter}` : `Status: ${statusFilter}`}</span>
             <button
               type="button"
-              onClick={() => setSearchParams({})}
+              onClick={() => setSearchParams({}, { replace: true })}
               className="rounded-lg bg-white px-2.5 py-1 font-bold text-blue-700 hover:bg-blue-100 transition-colors"
             >
               {isRTL ? 'عرض الكل' : 'Clear'}
             </button>
           </div>
         )}
+      </div>
+
+      <div className="max-w-xl">
+        <Input
+          value={search}
+          onChange={(event) => updateSearch(event.target.value)}
+          placeholder={t('property.searchPlaceholder')}
+          leftIcon={<Search className="h-4 w-4 text-slate-400" />}
+          aria-label={t('property.searchPlaceholder')}
+        />
       </div>
 
       {isError && (
@@ -104,7 +131,7 @@ export const AdminPropertiesPage: React.FC = () => {
                   </div>
                   <h2 className="text-base font-bold text-text-primary truncate">{prop.title}</h2>
                   <p className="text-xs text-text-secondary">
-                    {prop.city} • {prop.ownerName} • {formatArea(prop.areaSqm)}
+                    {getPropertyTypeLabel(prop.propertyType, t)} • {prop.city} • {prop.ownerName} • {formatArea(prop.areaSqm)}
                   </p>
                 </div>
 
@@ -127,7 +154,7 @@ export const AdminPropertiesPage: React.FC = () => {
       )}
 
       {!isLoading && !isError && (
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={updatePage} />
       )}
     </div>
   );

@@ -25,6 +25,14 @@ export type PropertyDetailsDto = Schemas['PropertyDetailsDto'];
 export type PropertyListItemDto = Schemas['PropertyListItemDto'];
 export type PropertyListItemDtoPagedResult = Schemas['PropertyListItemDtoPagedResult'];
 export type PropertyImageItemDto = Schemas['PropertyImageItemDto'];
+export interface CityOptionDto {
+  value: string;
+  canonicalKey: string;
+  englishName: string;
+  arabicName: string;
+  aliases: string[];
+  isKnown: boolean;
+}
 export type CreatePropertyRequestDto = Schemas['CreatePropertyRequestDto'];
 export type UpdatePropertyRequestDto = Schemas['UpdatePropertyRequestDto'];
 

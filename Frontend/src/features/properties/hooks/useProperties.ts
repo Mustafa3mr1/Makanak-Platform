@@ -10,26 +10,42 @@ export const propertyKeys = {
   all: ['properties'] as const,
   lists: () => [...propertyKeys.all, 'list'] as const,
   list: (params?: PropertySearchParams) => [...propertyKeys.lists(), params] as const,
-  featured: () => [...propertyKeys.all, 'featured'] as const,
+  cities: () => [...propertyKeys.all, 'cities'] as const,
+  featured: (limit = 3) => [...propertyKeys.all, 'featured', limit] as const,
   mine: () => [...propertyKeys.all, 'mine'] as const,
   details: () => [...propertyKeys.all, 'detail'] as const,
   detail: (id?: string) => [...propertyKeys.details(), id] as const,
 };
 
+export function useCities() {
+  return useQuery({
+    queryKey: propertyKeys.cities(),
+    queryFn: () => propertiesApi.getCities(),
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
 export function useProperties(params?: PropertySearchParams) {
   return useQuery({
     queryKey: propertyKeys.list(params),
     queryFn: () => propertiesApi.list(params),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 
 export function useFeaturedProperties(limit = 3) {
   return useQuery({
-    queryKey: propertyKeys.featured(),
+    queryKey: propertyKeys.featured(limit),
     queryFn: async () => {
       const res = await propertiesApi.list({ Page: 1, PageSize: limit });
       return res.items || [];
     },
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 
@@ -37,6 +53,9 @@ export function useMyProperties() {
   return useQuery({
     queryKey: propertyKeys.mine(),
     queryFn: () => propertiesApi.getMyProperties(),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 
@@ -48,6 +67,9 @@ export function useProperty(publicId?: string) {
       return propertiesApi.getById(publicId);
     },
     enabled: !!publicId,
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
   });
 }
 

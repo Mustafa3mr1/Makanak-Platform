@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Makanak.Application.Common.Models;
 using Makanak.Application.DTOs.Admin;
 using Makanak.Application.DTOs.Auth;
+using Makanak.Application.DTOs.Offers;
 using Makanak.Application.DTOs.Properties;
 using Makanak.Domain.Entities;
 using Makanak.Domain.Enums;
@@ -156,38 +157,185 @@ public class AdminIntegrationTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task Admin_CanSuspendUser_AndTogglePropertyVisibility()
+    public async Task Admin_SuspensionImmediatelyBlocksExistingSessionAndHidesOwnersListings()
     {
         var (adminToken, _) = await CreateAdminAsync();
         var ownerAuth = await RegisterAsync(UserType.Owner);
+        var seekerAuth = await RegisterAsync(UserType.Seeker);
         var property = await CreatePropertyAsync(ownerAuth.Token);
+        var otherProperty = await CreatePropertyAsync(ownerAuth.Token);
+
+        Authenticate(seekerAuth.Token);
+        var initialOfferResponse = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(property.PublicId, 750000m));
+        Assert.Equal(HttpStatusCode.Created, initialOfferResponse.StatusCode);
+        var initialOffer = await initialOfferResponse.Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions);
+        Assert.NotNull(initialOffer);
+        Authenticate(ownerAuth.Token);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/offers/{initialOffer!.PublicId}/counter", new CounterOfferRequestDto(800000m))).StatusCode);
 
         Authenticate(adminToken);
-
-        // Hide the property
-        var hideResponse = await _client.PutAsync($"/api/admin/properties/{property.PublicId}/toggle-visibility", null);
-        Assert.Equal(HttpStatusCode.OK, hideResponse.StatusCode);
-        var hidden = await hideResponse.Content.ReadFromJsonAsync<AdminPropertyItemDto>(JsonOptions);
-        Assert.NotNull(hidden);
-        Assert.True(hidden!.IsHidden);
-
-        // Suspended owner can no longer log in
         var suspendResponse = await _client.PutAsync($"/api/admin/users/{ownerAuth.User.PublicId}/toggle-status", null);
         Assert.Equal(HttpStatusCode.OK, suspendResponse.StatusCode);
         var suspended = await suspendResponse.Content.ReadFromJsonAsync<AdminUserItemDto>(JsonOptions);
         Assert.NotNull(suspended);
         Assert.False(suspended!.IsActive);
 
+        Authenticate(ownerAuth.Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/properties/mine")).StatusCode);
+
+        Authenticate(null);
+        var publicListings = await _client.GetFromJsonAsync<PagedResult<PropertyListItemDto>>("/api/properties", JsonOptions);
+        Assert.NotNull(publicListings);
+        Assert.DoesNotContain(publicListings!.Items, item => item.PublicId == property.PublicId);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/properties/{property.PublicId}")).StatusCode);
+
+        Authenticate(seekerAuth.Token);
+        var pausedOffer = await _client.GetFromJsonAsync<OfferDetailsDto>($"/api/offers/{initialOffer.PublicId}", JsonOptions);
+        Assert.False(pausedOffer!.Property.IsCounterpartyActive);
+        Assert.DoesNotContain("accept", pausedOffer.AllowedActions);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync($"/api/offers/{initialOffer.PublicId}/accept", null)).StatusCode);
+        var offerResponse = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(otherProperty.PublicId, 750000m));
+        Assert.Equal(HttpStatusCode.BadRequest, offerResponse.StatusCode);
+
         var loginResponse = await _client.PostAsJsonAsync("/api/auth/login", new LoginRequestDto(
             ownerAuth.User.Email, "Password123!"));
         Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
 
-        // Reactivate so subsequent tests are not affected
         Authenticate(adminToken);
         var reactivateResponse = await _client.PutAsync($"/api/admin/users/{ownerAuth.User.PublicId}/toggle-status", null);
         Assert.Equal(HttpStatusCode.OK, reactivateResponse.StatusCode);
         var reactivated = await reactivateResponse.Content.ReadFromJsonAsync<AdminUserItemDto>(JsonOptions);
         Assert.True(reactivated!.IsActive);
+
+        Authenticate(seekerAuth.Token);
+        var restoredOffer = await _client.GetFromJsonAsync<OfferDetailsDto>($"/api/offers/{initialOffer.PublicId}", JsonOptions);
+        Assert.True(restoredOffer!.Property.IsCounterpartyActive);
+        Assert.Contains("accept", restoredOffer.AllowedActions);
+
+        Authenticate(ownerAuth.Token);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/properties/mine")).StatusCode);
+        Authenticate(null);
+        publicListings = await _client.GetFromJsonAsync<PagedResult<PropertyListItemDto>>("/api/properties", JsonOptions);
+        Assert.Contains(publicListings!.Items, item => item.PublicId == property.PublicId);
+    }
+
+    [Fact]
+    public async Task Admin_SuspendingSeekerPausesOwnerActionsUntilReactivation()
+    {
+        var (adminToken, _) = await CreateAdminAsync();
+        var ownerAuth = await RegisterAsync(UserType.Owner);
+        var seekerAuth = await RegisterAsync(UserType.Seeker);
+        var property = await CreatePropertyAsync(ownerAuth.Token);
+
+        Authenticate(seekerAuth.Token);
+        var createOfferResponse = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(property.PublicId, 750000m));
+        Assert.Equal(HttpStatusCode.Created, createOfferResponse.StatusCode);
+        var offer = await createOfferResponse.Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions);
+        Assert.NotNull(offer);
+
+        Authenticate(adminToken);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsync($"/api/admin/users/{seekerAuth.User.PublicId}/toggle-status", null)).StatusCode);
+
+        Authenticate(ownerAuth.Token);
+        var pausedOffer = await _client.GetFromJsonAsync<OfferDetailsDto>($"/api/offers/{offer!.PublicId}", JsonOptions);
+        Assert.False(pausedOffer!.Property.IsCounterpartyActive);
+        Assert.Empty(pausedOffer.AllowedActions);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync($"/api/offers/{offer.PublicId}/accept", null)).StatusCode);
+
+        Authenticate(adminToken);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsync($"/api/admin/users/{seekerAuth.User.PublicId}/toggle-status", null)).StatusCode);
+
+        Authenticate(ownerAuth.Token);
+        var restoredOffer = await _client.GetFromJsonAsync<OfferDetailsDto>($"/api/offers/{offer.PublicId}", JsonOptions);
+        Assert.True(restoredOffer!.Property.IsCounterpartyActive);
+        Assert.Contains("accept", restoredOffer.AllowedActions);
+    }
+
+    [Fact]
+    public async Task Admin_HiddenPropertyIsUnavailablePubliclyAndOffersAreReadOnlyUntilShown()
+    {
+        var (adminToken, _) = await CreateAdminAsync();
+        var ownerAuth = await RegisterAsync(UserType.Owner);
+        var seekerAuth = await RegisterAsync(UserType.Seeker);
+        var property = await CreatePropertyAsync(ownerAuth.Token);
+
+        Authenticate(seekerAuth.Token);
+        var offerResponse = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(property.PublicId, 750000m));
+        Assert.Equal(HttpStatusCode.Created, offerResponse.StatusCode);
+        var offer = await offerResponse.Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions);
+        Assert.NotNull(offer);
+
+        Authenticate(adminToken);
+        var hideResponse = await _client.PutAsync($"/api/admin/properties/{property.PublicId}/toggle-visibility", null);
+        Assert.Equal(HttpStatusCode.OK, hideResponse.StatusCode);
+        var hidden = await hideResponse.Content.ReadFromJsonAsync<AdminPropertyItemDto>(JsonOptions);
+        Assert.True(hidden!.IsHidden);
+
+        var adminProperties = await _client.GetFromJsonAsync<PagedResult<AdminPropertyItemDto>>("/api/admin/properties", JsonOptions);
+        Assert.Contains(adminProperties!.Items, item => item.PublicId == property.PublicId && item.IsHidden);
+        var adminPropertyDetails = await _client.GetFromJsonAsync<PropertyDetailsDto>($"/api/properties/{property.PublicId}", JsonOptions);
+        Assert.True(adminPropertyDetails!.IsHidden);
+
+        Authenticate(ownerAuth.Token);
+        var ownerProperties = await _client.GetFromJsonAsync<PagedResult<PropertyListItemDto>>("/api/properties/mine", JsonOptions);
+        Assert.Contains(ownerProperties!.Items, item => item.PublicId == property.PublicId && item.IsHidden);
+
+        Authenticate(null);
+        var publicProperties = await _client.GetFromJsonAsync<PagedResult<PropertyListItemDto>>("/api/properties", JsonOptions);
+        Assert.DoesNotContain(publicProperties!.Items, item => item.PublicId == property.PublicId);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/properties/{property.PublicId}")).StatusCode);
+
+        Authenticate(seekerAuth.Token);
+        var hiddenOffer = await _client.GetFromJsonAsync<OfferDetailsDto>($"/api/offers/{offer!.PublicId}", JsonOptions);
+        Assert.NotNull(hiddenOffer);
+        Assert.True(hiddenOffer!.Property.IsHidden);
+        Assert.Empty(hiddenOffer.AllowedActions);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync($"/api/offers/{offer.PublicId}/accept", null)).StatusCode);
+
+        Authenticate(adminToken);
+        var showResponse = await _client.PutAsync($"/api/admin/properties/{property.PublicId}/toggle-visibility", null);
+        Assert.Equal(HttpStatusCode.OK, showResponse.StatusCode);
+        var shown = await showResponse.Content.ReadFromJsonAsync<AdminPropertyItemDto>(JsonOptions);
+        Assert.False(shown!.IsHidden);
+
+        Authenticate(null);
+        publicProperties = await _client.GetFromJsonAsync<PagedResult<PropertyListItemDto>>("/api/properties", JsonOptions);
+        Assert.Contains(publicProperties!.Items, item => item.PublicId == property.PublicId);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/properties/{property.PublicId}")).StatusCode);
+
+        Authenticate(seekerAuth.Token);
+        var restoredOffer = await _client.GetFromJsonAsync<OfferDetailsDto>($"/api/offers/{offer.PublicId}", JsonOptions);
+        Assert.NotNull(restoredOffer);
+        Assert.False(restoredOffer!.Property.IsHidden);
+        Assert.Contains("reject", restoredOffer.AllowedActions);
+    }
+
+    [Fact]
+    public async Task Admin_CannotModifyOffersThroughNegotiationEndpoints()
+    {
+        var (adminToken, _) = await CreateAdminAsync();
+        var ownerAuth = await RegisterAsync(UserType.Owner);
+        var seekerAuth = await RegisterAsync(UserType.Seeker);
+        var property = await CreatePropertyAsync(ownerAuth.Token);
+
+        Authenticate(seekerAuth.Token);
+        var offerResponse = await _client.PostAsJsonAsync("/api/offers", new CreateOfferRequestDto(property.PublicId, 750000m));
+        Assert.Equal(HttpStatusCode.Created, offerResponse.StatusCode);
+        var offer = await offerResponse.Content.ReadFromJsonAsync<OfferDetailsDto>(JsonOptions);
+        Assert.NotNull(offer);
+
+        Authenticate(adminToken);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsJsonAsync($"/api/offers/{offer!.PublicId}/counter", new CounterOfferRequestDto(800000m))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsync($"/api/offers/{offer.PublicId}/accept", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsync($"/api/offers/{offer.PublicId}/accept", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsync($"/api/offers/{offer.PublicId}/reject", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsync($"/api/offers/{offer.PublicId}/withdraw", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/handoff", new OfferHandoffRequestDto("Saturday 10:00", true, "01000000000", null))).StatusCode);
+
+        Authenticate(seekerAuth.Token);
+        var unchangedOffer = await _client.GetFromJsonAsync<OfferDetailsDto>($"/api/offers/{offer.PublicId}", JsonOptions);
+        Assert.Equal(OfferStatus.Pending, unchangedOffer!.Status);
+        Assert.DoesNotContain(unchangedOffer.History, item => item.ActionType != NegotiationActionType.Submitted);
     }
 
     [Fact]
@@ -198,6 +346,33 @@ public class AdminIntegrationTests : IClassFixture<CustomWebApplicationFactory>
 
         var response = await _client.PutAsync($"/api/admin/users/{adminPublicId}/toggle-status", null);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminPropertySearch_ResolvesArabicAndEnglishCityAliases()
+    {
+        var (adminToken, _) = await CreateAdminAsync();
+        var owner = await RegisterAsync(UserType.Owner);
+        Authenticate(owner.Token);
+        var create = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+            "Admin Arabic Search Listing", "Admin search description", 1000000m,
+            ListingType.Sale, PropertyType.Apartment, "Sheikh Zayed City", "District 4",
+            2, 1, 90m, null, null, Array.Empty<string>()));
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var property = (await create.Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions))!;
+
+        Authenticate(adminToken);
+        var arabicResponse = await _client.GetAsync("/api/admin/properties?search=%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B2%D8%A7%D9%8A%D8%AF&page=1&pageSize=50");
+        var englishResponse = await _client.GetAsync("/api/admin/properties?search=Sheikh%20Zayed&page=1&pageSize=50");
+        var arabic = await arabicResponse.Content.ReadFromJsonAsync<PagedResult<AdminPropertyItemDto>>(JsonOptions);
+        var english = await englishResponse.Content.ReadFromJsonAsync<PagedResult<AdminPropertyItemDto>>(JsonOptions);
+
+        Assert.Equal(HttpStatusCode.OK, arabicResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, englishResponse.StatusCode);
+        Assert.Contains(arabic!.Items, item => item.PublicId == property.PublicId);
+        Assert.Equal(
+            arabic.Items.Select(item => item.PublicId).Order().ToArray(),
+            english!.Items.Select(item => item.PublicId).Order().ToArray());
     }
 
     [Fact]

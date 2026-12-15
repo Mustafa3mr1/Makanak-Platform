@@ -30,7 +30,7 @@ export const AdminUsersPage: React.FC = () => {
   const pageSize = 10;
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'users', roleFilter, search, page],
+    queryKey: ['admin', 'users', roleFilter, search, page, pageSize],
     queryFn: () =>
       adminApi.getUsers({
         role: roleFilter === 'All' ? undefined : roleFilter,

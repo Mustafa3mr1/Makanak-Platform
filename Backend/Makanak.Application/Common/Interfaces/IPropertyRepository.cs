@@ -13,7 +13,8 @@ namespace Makanak.Application.Common.Interfaces;
 /// </summary>
 public interface IPropertyRepository
 {
-    Task<PagedResult<PropertyListItemDto>> GetPagedListAsync(PropertyFilterQueryDto filter, CancellationToken cancellationToken = default);
+    Task<PagedResult<PropertyListItemDto>> GetPagedListAsync(PropertyFilterQueryDto filter, CancellationToken cancellationToken = default, IReadOnlyList<string>? cityAliases = null);
+    Task<IReadOnlyList<string>> GetDistinctCitiesAsync(CancellationToken cancellationToken = default);
     Task<PagedResult<PropertyListItemDto>> GetOwnerPropertiesAsync(long ownerId, PropertyStatus? statusFilter, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<(int TotalProperties, int AvailableProperties)> GetOwnerPropertyCountsAsync(long ownerId, CancellationToken cancellationToken = default);
     Task<(int SoldProperties, int RentedProperties)> GetOwnerSoldPropertyCountsAsync(long ownerId, CancellationToken cancellationToken = default);

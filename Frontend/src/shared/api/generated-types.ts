@@ -923,7 +923,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OfferHandoffRequestDto"];
+                    "text/json": components["schemas"]["OfferHandoffRequestDto"];
+                    "application/*+json": components["schemas"]["OfferHandoffRequestDto"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -963,6 +969,139 @@ export interface paths {
                 };
                 /** @description Conflict */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    publicId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OfferHandoffRequestDto"];
+                    "text/json": components["schemas"]["OfferHandoffRequestDto"];
+                    "application/*+json": components["schemas"]["OfferHandoffRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OfferDetailsDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Offers/{publicId}/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    publicId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OfferHandoffRequestDto"];
+                    "text/json": components["schemas"]["OfferHandoffRequestDto"];
+                    "application/*+json": components["schemas"]["OfferHandoffRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OfferDetailsDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1204,6 +1343,41 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Properties/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CityOptionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1782,6 +1956,14 @@ export interface components {
             expiresAt?: string;
             user?: components["schemas"]["UserProfileDto"];
         };
+        CityOptionDto: {
+            value?: string | null;
+            canonicalKey?: string | null;
+            englishName?: string | null;
+            arabicName?: string | null;
+            aliases?: string[] | null;
+            isKnown?: boolean;
+        };
         CounterOfferRequestDto: {
             /** Format: double */
             counterPrice?: number;
@@ -1856,6 +2038,16 @@ export interface components {
             allowedActions?: string[] | null;
             history?: components["schemas"]["NegotiationHistoryItemDto"][] | null;
             rowVersion?: string | null;
+            ownerViewingSchedule?: string | null;
+            hasFlexibleSchedule?: boolean | null;
+            ownerContactInfo?: string | null;
+            ownerHandoffNote?: string | null;
+        };
+        OfferHandoffRequestDto: {
+            viewingSchedule?: string | null;
+            hasFlexibleSchedule?: boolean;
+            contactInfo?: string | null;
+            handoffNote?: string | null;
         };
         OfferListItemDto: {
             /** Format: uuid */
@@ -1893,6 +2085,8 @@ export interface components {
             primaryImageUrl?: string | null;
             listingType?: components["schemas"]["ListingType"];
             status?: components["schemas"]["PropertyStatus"];
+            isHidden?: boolean;
+            isCounterpartyActive?: boolean;
         };
         /** @enum {string} */
         OfferStatus: "Pending" | "Countered" | "Accepted" | "Rejected";
@@ -1953,6 +2147,7 @@ export interface components {
             images?: components["schemas"]["PropertyImageItemDto"][] | null;
             owner?: components["schemas"]["PropertyOwnerDto"];
             rowVersion?: string | null;
+            isHidden?: boolean;
         };
         PropertyImageItemDto: {
             /** Format: uuid */
@@ -1983,6 +2178,7 @@ export interface components {
             latitude?: number | null;
             /** Format: double */
             longitude?: number | null;
+            isHidden?: boolean;
         };
         PropertyListItemDtoPagedResult: {
             items?: components["schemas"]["PropertyListItemDto"][] | null;

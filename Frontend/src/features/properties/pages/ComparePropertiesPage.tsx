@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { getPropertyTypeLabel } from '../utils';
 import { Scale, Trash2, X, ArrowRight, ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
@@ -185,7 +186,7 @@ export const ComparePropertiesPage: React.FC = () => {
                 <td className="p-4 font-semibold text-slate-600">{t('property.propertyType')}</td>
                 {compareList.map((prop) => (
                   <td key={prop.publicId} className="p-4 text-slate-800">
-                    {prop.propertyType ? t(`propertyTypes.${prop.propertyType}`, prop.propertyType) : '—'}
+                    {prop.propertyType ? getPropertyTypeLabel(prop.propertyType, t) : '—'}
                   </td>
                 ))}
               </tr>

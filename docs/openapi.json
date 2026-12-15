@@ -1458,6 +1458,28 @@
         }
       }
     },
+    "/api/Properties/cities": {
+      "get": {
+        "tags": [
+          "Properties"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CityOptionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Properties/{publicId}": {
       "get": {
         "tags": [
@@ -2227,6 +2249,38 @@
         },
         "additionalProperties": false
       },
+      "CityOptionDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "canonicalKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "englishName": {
+            "type": "string",
+            "nullable": true
+          },
+          "arabicName": {
+            "type": "string",
+            "nullable": true
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "isKnown": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "CounterOfferRequestDto": {
         "type": "object",
         "properties": {
@@ -2574,6 +2628,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/PropertyStatus"
+          },
+          "isHidden": {
+            "type": "boolean"
+          },
+          "isCounterpartyActive": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -2738,6 +2798,9 @@
           "rowVersion": {
             "type": "string",
             "nullable": true
+          },
+          "isHidden": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -2816,6 +2879,9 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "isHidden": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

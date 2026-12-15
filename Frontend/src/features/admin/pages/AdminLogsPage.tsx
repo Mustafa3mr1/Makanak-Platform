@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Layers, AlertTriangle } from 'lucide-react';
+import { Layers, AlertTriangle, Info } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
@@ -27,7 +27,7 @@ export const AdminLogsPage: React.FC = () => {
   }, [statusFilter]);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'logs', statusFilter ?? 'all', page],
+    queryKey: ['admin', 'logs', statusFilter ?? 'all', page, pageSize],
     queryFn: () => adminApi.getAuditLogs({ status: statusFilter, page, pageSize }),
   });
   const logs = data?.items ?? [];
@@ -35,6 +35,10 @@ export const AdminLogsPage: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-start text-sm text-blue-900">
+        <Info className="ms-0.5 mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
+        <p className="leading-relaxed">{t('admin.offersLogNotice')}</p>
+      </div>
       <div>
         <h1 className="text-2xl font-extrabold text-text-primary">{t('admin.logs')}</h1>
         <p className="text-xs text-text-secondary mt-1">{t('admin.logsSubtitle')}</p>

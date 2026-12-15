@@ -13,6 +13,15 @@ public record PropertyImageItemDto(
     bool IsPrimary
 );
 
+public record CityOptionDto(
+    string Value,
+    string CanonicalKey,
+    string EnglishName,
+    string ArabicName,
+    IReadOnlyList<string> Aliases,
+    bool IsKnown
+);
+
 public record PropertyListItemDto(
     Guid PublicId,
     string Title,
@@ -27,7 +36,8 @@ public record PropertyListItemDto(
     string? PrimaryImageUrl,
     DateTime CreatedAt,
     decimal? Latitude,
-    decimal? Longitude
+    decimal? Longitude,
+    bool IsHidden = false
 );
 
 public record PropertyDetailsDto(
@@ -50,7 +60,8 @@ public record PropertyDetailsDto(
     IReadOnlyList<string> Features,
     IReadOnlyList<PropertyImageItemDto> Images,
     PropertyOwnerDto Owner,
-    string? RowVersion
+    string? RowVersion,
+    bool IsHidden = false
 );
 
 public record CreatePropertyRequestDto(

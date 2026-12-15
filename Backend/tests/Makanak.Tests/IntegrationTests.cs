@@ -65,6 +65,38 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task PropertyTypeQueryString_FiltersOnlyMatchingEnumMember()
+    {
+        var prefix = $"EnumFilter{Guid.NewGuid():N}";
+        var register = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "Enum Filter Owner", $"{prefix}@test.com", "Password123!", UserType.Owner, null));
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+        var owner = (await register.Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", owner.Token);
+
+        foreach (var propertyType in Enum.GetValues<PropertyType>())
+        {
+            var created = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+                $"{prefix} {propertyType}", "Enum filter integration fixture", 1000000m,
+                ListingType.Sale, propertyType, "Cairo", "Integration test address",
+                2, 1, 100m, null, null, Array.Empty<string>()));
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        }
+
+        _client.DefaultRequestHeaders.Authorization = null;
+        foreach (var expectedType in Enum.GetValues<PropertyType>())
+        {
+            var response = await _client.GetAsync($"/api/properties?Q={prefix}&PropertyType={expectedType}&PageSize=50");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var result = await response.Content.ReadFromJsonAsync<Makanak.Application.Common.Models.PagedResult<PropertyListItemDto>>(JsonOptions);
+            Assert.NotNull(result);
+            Assert.NotEmpty(result.Items);
+            Assert.All(result.Items, item => Assert.Equal(expectedType, item.PropertyType));
+            Assert.Equal(1, result.Items.Count(item => item.Title == $"{prefix} {expectedType}"));
+        }
+    }
+
+    [Fact]
     public async Task Full_Negotiation_Flow_ShouldSucceed_AndMarkPropertySold()
     {
         // 1. Register Owner
@@ -310,6 +342,60 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task PropertySearch_ArabicAndEnglishCityAliasesReturnTheSameProperties()
+    {
+        var ownerEmail = $"city_search_owner_{Guid.NewGuid():N}@test.com";
+        var register = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "City Search Owner", ownerEmail, "Password123!", UserType.Owner, null));
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+        var owner = (await register.Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", owner.Token);
+        var create = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+            "Alias Search Listing", "A description for city alias search", 1000000m,
+            ListingType.Sale, PropertyType.Apartment, "Sheikh Zayed City", "District 4, Sheikh Zayed",
+            2, 1, 100m, null, null, Array.Empty<string>()));
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var property = (await create.Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions))!;
+        Assert.Equal("Sheikh Zayed", property.City);
+        var octoberCreate = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+            "October City Listing", "Arabic city filter fixture", 800000m,
+            ListingType.Sale, PropertyType.Apartment, "6th of October", "District 7",
+            2, 1, 90m, null, null, Array.Empty<string>()));
+        Assert.Equal(HttpStatusCode.Created, octoberCreate.StatusCode);
+        var octoberProperty = (await octoberCreate.Content.ReadFromJsonAsync<PropertyDetailsDto>(JsonOptions))!;
+        var customCityCreate = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+            "Custom City Listing", "Unknown city option fixture", 650000m,
+            ListingType.Sale, PropertyType.Apartment, "New Custom City", "Main Street",
+            1, 1, 70m, null, null, Array.Empty<string>()));
+        Assert.Equal(HttpStatusCode.Created, customCityCreate.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+        var arabicResponse = await _client.GetAsync("/api/properties?Q=%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B2%D8%A7%D9%8A%D8%AF");
+        var englishResponse = await _client.GetAsync("/api/properties?Q=Sheikh%20Zayed");
+        var arabic = await arabicResponse.Content.ReadFromJsonAsync<Makanak.Application.Common.Models.PagedResult<PropertyListItemDto>>(JsonOptions);
+        var english = await englishResponse.Content.ReadFromJsonAsync<Makanak.Application.Common.Models.PagedResult<PropertyListItemDto>>(JsonOptions);
+
+        Assert.Equal(HttpStatusCode.OK, arabicResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, englishResponse.StatusCode);
+        Assert.Contains(arabic!.Items, item => item.PublicId == property.PublicId);
+        Assert.Equal(
+            arabic.Items.Select(item => item.PublicId).Order().ToArray(),
+            english!.Items.Select(item => item.PublicId).Order().ToArray());
+
+        var cityFilter = await _client.GetAsync("/api/properties?City=%D9%A6%20%D8%A3%D9%83%D8%AA%D9%88%D8%A8%D8%B1");
+        Assert.Equal(HttpStatusCode.OK, cityFilter.StatusCode);
+        var cityFiltered = await cityFilter.Content.ReadFromJsonAsync<Makanak.Application.Common.Models.PagedResult<PropertyListItemDto>>(JsonOptions);
+        Assert.Contains(cityFiltered!.Items, item => item.PublicId == octoberProperty.PublicId);
+
+        var cityOptionsResponse = await _client.GetAsync("/api/properties/cities");
+        Assert.Equal(HttpStatusCode.OK, cityOptionsResponse.StatusCode);
+        var cityOptions = await cityOptionsResponse.Content.ReadFromJsonAsync<List<CityOptionDto>>(JsonOptions);
+        Assert.Contains(cityOptions!, option => option.Value == "New Custom City" && !option.IsKnown);
+        Assert.Single(cityOptions!, option => option.CanonicalKey == "sheikh-zayed");
+    }
+
+    [Fact]
     public async Task WithdrawOffer_ShouldRejectPendingOffer_AndEnforceRules()
     {
         var ownerEmail = $"w_owner_{Guid.NewGuid():N}@test.com";
@@ -332,10 +418,10 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         var notFoundResp = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/withdraw", new WithdrawOfferRequestDto(offer.RowVersion));
         Assert.Equal(HttpStatusCode.NotFound, notFoundResp.StatusCode);
 
-        // Owner cannot withdraw -> 404
+        // Only the seeker role may call the withdraw endpoint.
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerAuth.Token);
         var ownerWithdraw = await _client.PutAsJsonAsync($"/api/offers/{offer.PublicId}/withdraw", new WithdrawOfferRequestDto(offer.RowVersion));
-        Assert.Equal(HttpStatusCode.NotFound, ownerWithdraw.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, ownerWithdraw.StatusCode);
 
         // Seeker withdraws pending offer
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", seekerAuth.Token);

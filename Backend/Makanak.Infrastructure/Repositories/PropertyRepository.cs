@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Makanak.Application.Common.Interfaces;
 using Makanak.Application.Common.Models;
+using Makanak.Application.Common;
+using System.Linq.Expressions;
 using Makanak.Application.DTOs.Admin;
 using Makanak.Application.DTOs.Properties;
 using Makanak.Domain.Entities;
@@ -38,26 +40,24 @@ public sealed class PropertyRepository : IPropertyRepository
 
     public async Task<PagedResult<PropertyListItemDto>> GetPagedListAsync(
         PropertyFilterQueryDto filter,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<string>? cityAliases = null)
     {
         // Public listings: Available and visible only (soft-delete handled by query filter)
         var query = _context.Properties
             .AsNoTracking()
-            .Where(p => p.Status == PropertyStatus.Available && !p.IsHidden);
+            .Where(p => p.Status == PropertyStatus.Available && !p.IsHidden && p.Owner.IsActive);
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
-            var searchTerm = filter.Q.Trim().ToLower();
-            query = query.Where(p =>
-                p.Title.ToLower().Contains(searchTerm) ||
-                p.City.ToLower().Contains(searchTerm) ||
-                p.Address.ToLower().Contains(searchTerm));
+            query = ApplyTextSearch(query, filter.Q, includeOwnerName: false);
         }
 
         if (!string.IsNullOrWhiteSpace(filter.City))
         {
-            var city = filter.City.Trim().ToLower();
-            query = query.Where(p => p.City.ToLower() == city);
+            var aliases = (cityAliases ?? EgyptianCityCatalog.GetSearchTerms(filter.City))
+                .Select(name => name.Trim().ToLowerInvariant()).Distinct().ToArray();
+            query = query.Where(p => aliases.Contains(p.City.Trim().ToLower()));
         }
 
         if (filter.PropertyType != null && filter.PropertyType.Count > 0)
@@ -110,11 +110,22 @@ public sealed class PropertyRepository : IPropertyRepository
                     ?? p.Images.Select(i => i.ImageUrl).FirstOrDefault(),
                 p.CreatedAt,
                 p.Latitude,
-                p.Longitude
+                p.Longitude,
+                false
             ))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<PropertyListItemDto>(items, totalCount, page, pageSize);
+    }
+
+    public async Task<IReadOnlyList<string>> GetDistinctCitiesAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Properties
+            .AsNoTracking()
+            .Select(property => property.City)
+            .Distinct()
+            .OrderBy(city => city)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<PagedResult<PropertyListItemDto>> GetOwnerPropertiesAsync(
@@ -157,7 +168,8 @@ public sealed class PropertyRepository : IPropertyRepository
                     ?? p.Images.Select(i => i.ImageUrl).FirstOrDefault(),
                 p.CreatedAt,
                 p.Latitude,
-                p.Longitude
+                p.Longitude,
+                p.IsHidden
             ))
             .ToListAsync(cancellationToken);
 
@@ -202,11 +214,7 @@ public sealed class PropertyRepository : IPropertyRepository
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim().ToLower();
-            query = query.Where(p =>
-                p.Title.ToLower().Contains(term) ||
-                p.City.ToLower().Contains(term) ||
-                p.Owner.FullName.ToLower().Contains(term));
+            query = ApplyTextSearch(query, search, includeOwnerName: true);
         }
 
         query = query.OrderByDescending(p => p.CreatedAt);
@@ -235,6 +243,47 @@ public sealed class PropertyRepository : IPropertyRepository
             .ToListAsync(cancellationToken);
 
         return new PagedResult<AdminPropertyItemDto>(items, totalCount, page, pageSize);
+    }
+
+    private static IQueryable<Property> ApplyTextSearch(
+        IQueryable<Property> query,
+        string search,
+        bool includeOwnerName)
+    {
+        var terms = EgyptianCityCatalog.GetSearchTerms(search)
+            .Select(term => term.Trim().ToLowerInvariant())
+            .Where(term => term.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (terms.Length == 0) return query;
+
+        var property = Expression.Parameter(typeof(Property), "property");
+        var fields = new List<Expression>
+        {
+            Expression.Property(property, nameof(Property.Title)),
+            Expression.Property(property, nameof(Property.Description)),
+            Expression.Property(property, nameof(Property.City)),
+            Expression.Property(property, nameof(Property.Address))
+        };
+        if (includeOwnerName)
+        {
+            var owner = Expression.Property(property, nameof(Property.Owner));
+            fields.Add(Expression.Property(owner, nameof(ApplicationUser.FullName)));
+        }
+
+        Expression? predicate = null;
+        var toLower = typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!;
+        var contains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
+
+        foreach (var field in fields)
+        foreach (var term in terms)
+        {
+            var loweredField = Expression.Call(field, toLower);
+            var containsTerm = Expression.Call(loweredField, contains, Expression.Constant(term));
+            predicate = predicate is null ? containsTerm : Expression.OrElse(predicate, containsTerm);
+        }
+
+        return query.Where(Expression.Lambda<Func<Property, bool>>(predicate!, property));
     }
 
     public async Task<int> CountActiveListingsAsync(CancellationToken cancellationToken = default)

@@ -1,6 +1,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getPropertyTypeLabel } from '../utils';
 import { UseFormReturn } from 'react-hook-form';
 import {
   UploadCloud,
@@ -101,7 +102,7 @@ export const PropertyFormStep3Photos: React.FC<{
     },
     {
       label: isRTL ? 'نوع العقار' : 'Property Type',
-      value: `${values.propertyType || '—'} (${values.listingType || '—'})`,
+      value: `${getPropertyTypeLabel(values.propertyType, t) || '—'} (${values.listingType || '—'})`,
       icon: null,
     },
     {
