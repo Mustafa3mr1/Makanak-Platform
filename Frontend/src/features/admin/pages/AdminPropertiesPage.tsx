@@ -12,7 +12,7 @@ import { Pagination } from '@/shared/ui/Pagination';
 import { Input } from '@/shared/ui/Input';
 import { useToast } from '@/shared/ui/ToastContext';
 import { formatEgp, formatArea } from '@/shared/lib/formatters';
-import { getPropertyStatusBadge, getListingTypeBadge } from '@/features/properties/utils';
+import { getPropertyStatusBadge, getListingTypeBadge, getPropertyTypeLabel } from '@/features/properties/utils';
 import { adminApi } from '../api/adminApi';
 import type { PropertyStatus } from '@/shared/api/types';
 
@@ -131,7 +131,7 @@ export const AdminPropertiesPage: React.FC = () => {
                   </div>
                   <h2 className="text-base font-bold text-text-primary truncate">{prop.title}</h2>
                   <p className="text-xs text-text-secondary">
-                    {prop.city} • {prop.ownerName} • {formatArea(prop.areaSqm)}
+                    {getPropertyTypeLabel(prop.propertyType, t)} • {prop.city} • {prop.ownerName} • {formatArea(prop.areaSqm)}
                   </p>
                 </div>
 

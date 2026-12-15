@@ -16,6 +16,7 @@ import type {
   PropertyType,
   ListingType,
 } from '@/shared/api/types';
+import { LISTING_TYPES, PROPERTY_TYPES } from '@/shared/api/enumValues';
 
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
@@ -29,14 +30,6 @@ export interface PropertyFiltersProps {
   onReset: () => void;
   className?: string;
 }
-
-const PROPERTY_TYPES: PropertyType[] = [
-  'Apartment',
-  'Villa',
-  'Duplex',
-  'Townhouse',
-  'Office',
-];
 
 export const PropertyFilters: React.FC<PropertyFiltersProps> = ({
   filters,
@@ -146,11 +139,11 @@ export const PropertyFilters: React.FC<PropertyFiltersProps> = ({
       label: t('property.allListingTypes'),
     },
     {
-      value: 'Sale',
+      value: LISTING_TYPES[0],
       label: t('property.forSale'),
     },
     {
-      value: 'Rent',
+      value: LISTING_TYPES[1],
       label: t('property.forRent'),
     },
   ];

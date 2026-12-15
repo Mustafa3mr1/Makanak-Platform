@@ -11,6 +11,7 @@ import { Card } from '@/shared/ui/Card';
 import { Button } from '@/shared/ui/Button';
 import { useToast } from '@/shared/ui/ToastContext';
 import { formatApiError } from '@/shared/api/client';
+import { LISTING_TYPES, PROPERTY_TYPES } from '@/shared/api/enumValues';
 
 import {
   useProperty,
@@ -33,14 +34,8 @@ const propertySchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters'),
   description: z.string().optional().default(''),
   price: z.number().min(1, 'Price must be greater than 0').max(1_000_000_000, 'Price is too high'),
-  listingType: z.enum(['Sale', 'Rent']),
-  propertyType: z.enum([
-    'Apartment',
-    'Villa',
-    'Duplex',
-    'Townhouse',
-    'Office',
-  ]),
+  listingType: z.enum(LISTING_TYPES),
+  propertyType: z.enum(PROPERTY_TYPES),
   city: z.string().min(1, 'Please select a city'),
   address: z.string().min(3, 'Address is required'),
   bedrooms: z.number().min(0).max(50),

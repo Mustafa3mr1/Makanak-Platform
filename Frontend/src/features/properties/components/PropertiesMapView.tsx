@@ -4,6 +4,7 @@ import L from 'leaflet';
 import { useTranslation } from 'react-i18next';
 import { formatEgp } from '@/shared/lib/formatters';
 import { getImageUrl } from '@/shared/api/env';
+import { getPropertyTypeLabel } from '../utils';
 import {
   defaultMarkerIcon,
   escapeHtml,
@@ -74,6 +75,7 @@ export const PropertiesMapView: React.FC<PropertiesMapViewProps> = ({
       const imgSrc = escapeHtml(getImageUrl(property.primaryImageUrl) || FALLBACK_IMAGE);
       const title = escapeHtml(property.title || 'Property');
       const city = escapeHtml(property.city || '');
+      const propertyType = escapeHtml(getPropertyTypeLabel(property.propertyType, t));
       const priceText = escapeHtml(formatEgp(property.price, i18n.language));
       const publicId = escapeHtml(property.publicId || '');
 
@@ -82,6 +84,7 @@ export const PropertiesMapView: React.FC<PropertiesMapViewProps> = ({
           <img src="${imgSrc}" alt="${title}" onerror="this.src='${FALLBACK_IMAGE}'"
             style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px;display:block;" />
           <div style="font-size:13px;font-weight:700;color:#0F172A;margin-bottom:2px;line-height:1.3;">${title}</div>
+          ${propertyType ? `<div style="font-size:11px;color:#475569;margin-bottom:2px;">${propertyType}</div>` : ''}
           ${city ? `<div style="font-size:11px;color:#64748B;margin-bottom:4px;">${city}</div>` : ''}
           <div style="font-size:14px;font-weight:800;color:#2563EB;margin-bottom:8px;">${priceText}</div>
           ${

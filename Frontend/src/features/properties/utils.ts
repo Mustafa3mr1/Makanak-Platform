@@ -1,4 +1,5 @@
 import type { PropertyStatus, ListingType, PropertyType } from '@/shared/api/types';
+import { PROPERTY_TYPES } from '@/shared/api/enumValues';
 import type { BadgeVariant } from '@/shared/ui/Badge';
 
 export interface StatusBadgeResult {
@@ -60,6 +61,12 @@ export function getPropertyTypeLabel(
   t?: (key: string) => string
 ): string {
   if (!type) return '';
+  if (!(PROPERTY_TYPES as readonly string[]).includes(type)) return type;
   const key = `property.${type.toLowerCase()}`;
   return t ? t(key) : type;
+}
+
+export function getPropertyTypeTranslationKey(type?: PropertyType): string | undefined {
+  if (!type || !(PROPERTY_TYPES as readonly string[]).includes(type)) return undefined;
+  return `property.${type.toLowerCase()}`;
 }

@@ -65,6 +65,38 @@ public class IntegrationTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task PropertyTypeQueryString_FiltersOnlyMatchingEnumMember()
+    {
+        var prefix = $"EnumFilter{Guid.NewGuid():N}";
+        var register = await _client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto(
+            "Enum Filter Owner", $"{prefix}@test.com", "Password123!", UserType.Owner, null));
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+        var owner = (await register.Content.ReadFromJsonAsync<AuthResponseDto>(JsonOptions))!;
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", owner.Token);
+
+        foreach (var propertyType in Enum.GetValues<PropertyType>())
+        {
+            var created = await _client.PostAsJsonAsync("/api/properties", new CreatePropertyRequestDto(
+                $"{prefix} {propertyType}", "Enum filter integration fixture", 1000000m,
+                ListingType.Sale, propertyType, "Cairo", "Integration test address",
+                2, 1, 100m, null, null, Array.Empty<string>()));
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        }
+
+        _client.DefaultRequestHeaders.Authorization = null;
+        foreach (var expectedType in Enum.GetValues<PropertyType>())
+        {
+            var response = await _client.GetAsync($"/api/properties?Q={prefix}&PropertyType={expectedType}&PageSize=50");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var result = await response.Content.ReadFromJsonAsync<Makanak.Application.Common.Models.PagedResult<PropertyListItemDto>>(JsonOptions);
+            Assert.NotNull(result);
+            Assert.NotEmpty(result.Items);
+            Assert.All(result.Items, item => Assert.Equal(expectedType, item.PropertyType));
+            Assert.Equal(1, result.Items.Count(item => item.Title == $"{prefix} {expectedType}"));
+        }
+    }
+
+    [Fact]
     public async Task Full_Negotiation_Flow_ShouldSucceed_AndMarkPropertySold()
     {
         // 1. Register Owner

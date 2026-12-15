@@ -17,7 +17,7 @@ import type { PropertyListItemDto } from '@/shared/api/types';
 import { Badge } from '@/shared/ui/Badge';
 import { Card } from '@/shared/ui/Card';
 import { formatEgp, formatArea } from '@/shared/lib/formatters';
-import { getPropertyStatusBadge, getListingTypeBadge } from '../utils';
+import { getPropertyStatusBadge, getListingTypeBadge, getPropertyTypeLabel } from '../utils';
 import { getImageUrl } from '@/shared/api/env';
 import { usePropertyToolsStore } from '../store/propertyToolsStore';
 import { useOptionalToast } from '@/shared/ui/ToastContext';
@@ -201,6 +201,11 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
             <h3 className="mb-2 line-clamp-1 text-base font-extrabold text-slate-800 transition-colors duration-200 group-hover:text-blue-700 sm:text-lg">
               {property.title}
             </h3>
+            {property.propertyType && (
+              <p className="mt-1 text-xs font-semibold text-blue-700">
+                {getPropertyTypeLabel(property.propertyType, t)}
+              </p>
+            )}
 
             {/* Location */}
             <div className="mb-4 flex min-w-0 items-center gap-2 text-sm text-slate-500">

@@ -12,20 +12,13 @@ import {
 } from 'lucide-react';
 
 import type { ListingType, PropertyType } from '@/shared/api/types';
+import { LISTING_TYPES, PROPERTY_TYPES, isPropertyType } from '@/shared/api/enumValues';
 import { Button } from '@/shared/ui/Button';
 import { Select } from '@/shared/ui/Select';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { PropertyCard } from '../components/PropertyCard';
 import { HomeWhyUs } from '../components/HomeWhyUs';
 import { useCities, useFeaturedProperties } from '../hooks/useProperties';
-
-const TYPES: PropertyType[] = [
-  'Apartment',
-  'Villa',
-  'Duplex',
-  'Townhouse',
-  'Office',
-];
 
 export const HomePage: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -40,7 +33,7 @@ export const HomePage: React.FC = () => {
   );
 
   const [city, setCity] = useState<string>('All');
-  const [propertyType, setPropertyType] = useState<string>('');
+  const [propertyType, setPropertyType] = useState<PropertyType | ''>('');
 
   const isRTL =
     i18n.dir() === 'rtl' ||
@@ -170,9 +163,9 @@ export const HomePage: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => setListingType('Sale')}
+                    onClick={() => setListingType(LISTING_TYPES[0])}
                     className={`rounded-xl px-5 py-2.5 text-xs font-bold transition-all duration-200 sm:text-sm ${
-                      listingType === 'Sale'
+                      listingType === LISTING_TYPES[0]
                         ? 'bg-[#142D4E] text-white shadow-md shadow-blue-950/20'
                         : 'bg-slate-50 text-slate-500 hover:bg-blue-50 hover:text-blue-700'
                     }`}
@@ -182,9 +175,9 @@ export const HomePage: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => setListingType('Rent')}
+                    onClick={() => setListingType(LISTING_TYPES[1])}
                     className={`rounded-xl px-5 py-2.5 text-xs font-bold transition-all duration-200 sm:text-sm ${
-                      listingType === 'Rent'
+                      listingType === LISTING_TYPES[1]
                         ? 'bg-[#142D4E] text-white shadow-md shadow-blue-950/20'
                         : 'bg-slate-50 text-slate-500 hover:bg-blue-50 hover:text-blue-700'
                     }`}
@@ -225,13 +218,13 @@ export const HomePage: React.FC = () => {
 
                     <Select
                       value={propertyType}
-                      onChange={(e) => setPropertyType(e.target.value)}
+                      onChange={(e) => setPropertyType(isPropertyType(e.target.value) ? e.target.value : '')}
                       options={[
                         {
                           label: t('property.allTypes'),
                           value: '',
                         },
-                        ...TYPES.map((pt) => ({
+                        ...PROPERTY_TYPES.map((pt) => ({
                           label: t(`property.${pt.toLowerCase()}`),
                           value: pt,
                         })),
