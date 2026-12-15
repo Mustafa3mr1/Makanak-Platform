@@ -76,7 +76,8 @@
     "signUp": "Create Account",
     "alreadyHaveAccount": "Already have an account?",
     "dontHaveAccount": "Don't have an account?",
-    "guestOfferNotice": "You must be signed in to submit an offer."
+    "guestOfferNotice": "You must be signed in to submit an offer.",
+    "sessionExpiredNotice": "Your session ended or your account was suspended. Sign in again to continue."
   },
   "property": {
     "forSale": "For Sale",
@@ -197,13 +198,21 @@
     "Sheikh Zayed": "Sheikh Zayed",
     "Smart Village": "Smart Village"
   },
+  "features": {
+    "Parking": "Parking",
+    "Security": "24/7 Security",
+    "Balcony": "Balcony",
+    "Elevator": "Elevator",
+    "AirConditioning": "Air Conditioning",
+    "Gym": "Gym"
+  },
   "negotiation": {
     "roundOf": "Round {{current}} of {{max}}",
     "initialOffer": "Initial Offer",
     "counterOffer": "Counter Offer",
     "latestPrice": "Current Offer Price",
     "status": "Offer Status",
-    "statusPending": "Pending",
+    "statusPending": "Pending Owner",
     "statusCountered": "Countered (Final)",
     "statusAccepted": "Accepted",
     "statusRejected": "Rejected",
@@ -252,7 +261,9 @@
     "offerHistorySubtitle": "Review your submitted offers, negotiate directly with owners, and finalize property deals.",
     "noOffersTitle": "No Offers Found",
     "noOffersDesc": "There are no property offers matching the selected filter.",
-    "noOffersAllDesc": "You have not submitted any property offers yet. Start browsing to find your ideal home."
+    "noOffersAllDesc": "You have not submitted any property offers yet. Start browsing to find your ideal home.",
+    "hiddenPropertyNotice": "This property is hidden by an administrator. Offer actions are paused until it is shown again.",
+    "suspendedCounterpartyNotice": "The other account is suspended. This negotiation is paused until that account is reactivated."
   },
   "dashboard": {
     "ownerWelcome": "Owner Dashboard",
@@ -305,7 +316,8 @@
     "noUsersTitle": "No Users Found",
     "noUsersDesc": "No user accounts match your current search or role filter.",
     "noLogsTitle": "No Audit Logs",
-    "noLogsDesc": "No negotiation or system events recorded yet."
+    "noLogsDesc": "No negotiation or system events recorded yet.",
+    "offersLogNotice": "This log is for monitoring and oversight only. Offers are made directly between the property owner and the seeker."
   },
   "common": {
     "loading": "Loading...",
@@ -325,5 +337,35 @@
     "next": "Next",
     "reset": "Reset",
     "copyright": "© {{year}} Makanak (مكانك) Real-Estate Marketplace. All rights reserved."
+  },
+  "handoff": {
+    "acceptModalTitle": "Accept Offer & Share Viewing Details",
+    "editModalTitle": "Add / Update Viewing & Contact Details",
+    "scheduleModeLabel": "Viewing Schedule Preference",
+    "specifyTimes": "Specify available viewing times",
+    "flexibleSchedule": "No fixed times right now — coordinate directly",
+    "viewingTimesLabel": "Available Viewing Times",
+    "viewingTimesPlaceholder": "e.g. Sun & Tue 4:00 PM - 7:00 PM, or Friday afternoons",
+    "contactInfoLabel": "Contact Info (Phone / WhatsApp)",
+    "contactInfoPlaceholder": "+20 100 123 4567",
+    "contactInfoRequired": "Contact info is required so the seeker can reach you.",
+    "notesLabel": "Viewing & Contract Notes (Optional)",
+    "notesPlaceholder": "e.g. Ask security at Gate 2, bring ID, or preferred contract date...",
+    "confirmAccept": "Accept Offer & Share Details",
+    "saveDetails": "Save Viewing Details",
+    "updateSuccess": "Viewing and contact details updated.",
+    "cardTitle": "Offer Accepted! Viewing & Owner Contact Details",
+    "cardSubtitle": "Coordinate directly with the property owner to inspect the property and finalize the agreement.",
+    "ownerPreviewSubtitle": "Shared with the buyer/tenant. You can update these details anytime.",
+    "scheduleLabel": "Available Viewing Schedule",
+    "flexibleBadge": "Direct Phone / WhatsApp Coordination",
+    "noScheduleYet": "Owner has not specified viewing times yet. Reach out directly below.",
+    "contactLabel": "Owner Contact Info",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "whatsapp": "WhatsApp",
+    "call": "Call",
+    "notesTitle": "Viewing & Contract Notes",
+    "readyIndicator": "Viewing & Contact Ready"
   }
 }
