@@ -69,7 +69,8 @@ public class PropertiesController : ControllerBase
             ? _currentUserService.GetCurrentUserId()
             : null;
 
-        var property = await _propertyService.GetPropertyByPublicIdAsync(publicId, callerId, cancellationToken);
+        var property = await _propertyService.GetPropertyByPublicIdAsync(
+            publicId, callerId, User.IsInRole("Admin"), cancellationToken);
         if (property == null)
         {
             return NotFound(new { code = "not_found", message = $"Property '{publicId}' was not found." });

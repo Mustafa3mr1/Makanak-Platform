@@ -27,7 +27,8 @@ public record PropertyListItemDto(
     string? PrimaryImageUrl,
     DateTime CreatedAt,
     decimal? Latitude,
-    decimal? Longitude
+    decimal? Longitude,
+    bool IsHidden = false
 );
 
 public record PropertyDetailsDto(
@@ -50,7 +51,8 @@ public record PropertyDetailsDto(
     IReadOnlyList<string> Features,
     IReadOnlyList<PropertyImageItemDto> Images,
     PropertyOwnerDto Owner,
-    string? RowVersion
+    string? RowVersion,
+    bool IsHidden = false
 );
 
 public record CreatePropertyRequestDto(

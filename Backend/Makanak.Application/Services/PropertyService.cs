@@ -59,6 +59,7 @@ public sealed class PropertyService : IPropertyService
     public async Task<PropertyDetailsDto?> GetPropertyByPublicIdAsync(
         Guid publicId,
         long? callerInternalId = null,
+        bool callerIsAdmin = false,
         CancellationToken cancellationToken = default)
     {
         var property = await _unitOfWork.Properties.GetByPublicIdWithImagesAndOwnerAsync(publicId, cancellationToken);
@@ -68,7 +69,7 @@ public sealed class PropertyService : IPropertyService
         bool callerIsOwner = callerInternalId.HasValue && property.OwnerId == callerInternalId.Value;
 
         // Only Available, visible properties are public. Otherwise -> 404 for non-owners (IDOR safe).
-        if ((property.Status != PropertyStatus.Available || property.IsHidden) && !callerIsOwner)
+        if ((property.Status != PropertyStatus.Available || property.IsHidden || !property.Owner.IsActive) && !callerIsOwner && !callerIsAdmin)
             return null;
 
         return MapToDetailsDto(
@@ -271,7 +272,8 @@ public sealed class PropertyService : IPropertyService
             Features: featuresList,
             Images: images,
             Owner: new PropertyOwnerDto(ownerPublicId, ownerFullName),
-            RowVersion: callerIsOwner ? Convert.ToBase64String(property.RowVersion) : null
+            RowVersion: callerIsOwner ? Convert.ToBase64String(property.RowVersion) : null,
+            IsHidden: property.IsHidden
         );
     }
 

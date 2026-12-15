@@ -43,7 +43,7 @@ public sealed class PropertyRepository : IPropertyRepository
         // Public listings: Available and visible only (soft-delete handled by query filter)
         var query = _context.Properties
             .AsNoTracking()
-            .Where(p => p.Status == PropertyStatus.Available && !p.IsHidden);
+            .Where(p => p.Status == PropertyStatus.Available && !p.IsHidden && p.Owner.IsActive);
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
@@ -110,7 +110,8 @@ public sealed class PropertyRepository : IPropertyRepository
                     ?? p.Images.Select(i => i.ImageUrl).FirstOrDefault(),
                 p.CreatedAt,
                 p.Latitude,
-                p.Longitude
+                p.Longitude,
+                false
             ))
             .ToListAsync(cancellationToken);
 
@@ -157,7 +158,8 @@ public sealed class PropertyRepository : IPropertyRepository
                     ?? p.Images.Select(i => i.ImageUrl).FirstOrDefault(),
                 p.CreatedAt,
                 p.Latitude,
-                p.Longitude
+                p.Longitude,
+                p.IsHidden
             ))
             .ToListAsync(cancellationToken);
 

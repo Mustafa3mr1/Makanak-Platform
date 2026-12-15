@@ -21,7 +21,7 @@ public interface IUserService
 public interface IPropertyService
 {
     Task<PropertyDetailsDto> CreatePropertyAsync(CreatePropertyRequestDto request, long ownerInternalId, CancellationToken cancellationToken = default);
-    Task<PropertyDetailsDto?> GetPropertyByPublicIdAsync(Guid publicId, long? callerInternalId = null, CancellationToken cancellationToken = default);
+    Task<PropertyDetailsDto?> GetPropertyByPublicIdAsync(Guid publicId, long? callerInternalId = null, bool callerIsAdmin = false, CancellationToken cancellationToken = default);
     Task<PagedResult<PropertyListItemDto>> GetPropertiesAsync(PropertyFilterQueryDto filter, CancellationToken cancellationToken = default);
     Task<PagedResult<PropertyListItemDto>> GetOwnerPropertiesAsync(long ownerInternalId, PropertyStatus? status, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<PropertyDetailsDto> UpdatePropertyAsync(Guid publicId, UpdatePropertyRequestDto request, long ownerInternalId, CancellationToken cancellationToken = default);

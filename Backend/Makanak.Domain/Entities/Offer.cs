@@ -131,7 +131,13 @@ public class Offer : BaseEntity
     /// for a given caller role and property state.
     /// This is the single source of truth for UI actions.
     /// </summary>
-    public IReadOnlyList<string> GetAllowedActions(string callerRole, PropertyStatus propertyStatus, bool isPropertyDeleted = false, bool isPropertyHidden = false)
+    public IReadOnlyList<string> GetAllowedActions(
+        string callerRole,
+        PropertyStatus propertyStatus,
+        bool isPropertyDeleted = false,
+        bool isPropertyHidden = false,
+        bool isOwnerActive = true,
+        bool isSeekerActive = true)
     {
         // If property is Sold, hidden, or soft-deleted, no actions on any offer
         if (isPropertyDeleted || isPropertyHidden || propertyStatus == PropertyStatus.Sold)
@@ -143,6 +149,16 @@ public class Offer : BaseEntity
 
         bool isOwner = string.Equals(callerRole, "Owner", StringComparison.OrdinalIgnoreCase);
         bool isSeeker = string.Equals(callerRole, "Seeker", StringComparison.OrdinalIgnoreCase);
+
+        // Keep open negotiations paused when either participant is suspended.
+        // An active seeker may still withdraw their own open offer.
+        if (!isOwnerActive || !isSeekerActive)
+        {
+            if (isSeeker && isSeekerActive && (Status == OfferStatus.Pending || Status == OfferStatus.Countered))
+                return new[] { "reject" };
+
+            return Array.Empty<string>();
+        }
 
         // Pending (Round 1)
         if (Status == OfferStatus.Pending)

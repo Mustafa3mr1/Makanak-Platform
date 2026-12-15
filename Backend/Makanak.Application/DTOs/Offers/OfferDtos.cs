@@ -8,7 +8,9 @@ public record OfferPropertySummaryDto(
     string City,
     string? PrimaryImageUrl,
     ListingType ListingType,
-    PropertyStatus Status
+    PropertyStatus Status,
+    bool IsHidden = false,
+    bool IsCounterpartyActive = true
 );
 
 public record OfferCounterpartyDto(
