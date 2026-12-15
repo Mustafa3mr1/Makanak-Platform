@@ -17,14 +17,14 @@
 
 <br/>
 
-> **Makanak** *(Arabic: مكانك — "Your Place")* is a production-ready B2C real estate marketplace that removes the middleman. Owners list properties directly; seekers negotiate directly. Fairness is enforced by a structured **two-round negotiation engine** backed by an immutable audit trail.
+> **Makanak** *(Arabic: مكانك — "Your Place")* is a B2C real estate marketplace that removes the middleman. Owners list properties directly; seekers negotiate directly. Fairness is enforced by a structured **two-round negotiation engine** backed by an immutable audit trail.
 
 ### 🔗 Live Deployment
 
 | Resource | URL |
 |---|---|
-| **API** | **https://makanak-api.runasp.net** |
-| **Swagger UI** | **https://makanak-api.runasp.net/index.html** |
+| **Frontend + API** | **https://makanak-api.runasp.net** |
+| **Swagger UI** | **https://makanak-api.runasp.net/swagger** |
 
 </div>
 
@@ -50,13 +50,15 @@
 
 ## ✨ Overview
 
-Makanak is a full-stack real estate platform delivered as a **Clean Architecture** ASP.NET Core API plus a **bilingual (Arabic/English, RTL/LTR)** React single-page application.
+Makanak is a full-stack real estate platform delivered as a **Clean Architecture** ASP.NET Core API and a **bilingual (Arabic/English, RTL/LTR)** React single-page application. The API and frontend are deployed together on MonsterASP.NET; the API also serves the SPA at the site root.
 
-- Owners publish listings, upload photos, and manage incoming offers.
-- Seekers search with multi-criteria filters and negotiate through a bounded counter-offer flow.
+- Owners publish listings, upload photos, manage incoming offers, and reopen a sold property if a deal falls through.
+- Seekers search with multi-criteria filters, save favorites, compare up to three properties, and negotiate through a bounded counter-offer flow.
+- Buyers and owners can track offer updates, manage their profiles, and review or print deal handoff details.
 - Admins moderate users and listings and monitor platform activity.
+- Sold listings remain publicly viewable; reopening a property cancels the accepted offer atomically and returns the listing to `Available`.
 
-The backend is deployed to MonsterASP.NET on SQL Server; the frontend needs **no configuration** to talk to it after a fresh `git pull`.
+The backend runs on MonsterASP.NET with SQL Server. The frontend uses the production API by default after a fresh `git pull`; local builds can override it with `VITE_API_BASE_URL`.
 
 ---
 
@@ -94,14 +96,21 @@ The backend is deployed to MonsterASP.NET on SQL Server; the frontend needs **no
 | Feature | Description |
 |---|---|
 | 🔐 **Role-Based Authentication** | Registration/login for `Owner` and `Seeker`; seeded `Admin`. JWT claims carry the role and public ID. |
-| 🏠 **Property Listings** | Create, update, and soft-delete listings with multi-criteria filtering (query, city, type, listing type, price range, sorting, paging). |
+| 👤 **Profile Management** | View and update a user's name and Egyptian mobile number from the profile page. |
+| 🏠 **Property Listings** | Create, update, and soft-delete listings with multi-criteria filtering (query, city, type, listing type, price range, sorting, paging). Sold listings stay publicly visible until reopened or removed. |
 | 🖼️ **Image Uploads** | Up to **10 images** per property (JPEG/PNG/WebP, 5 MB each, magic-byte validated) stored under `wwwroot/uploads` and served statically. |
+| ⭐ **Favorites & Comparison** | Save favorite properties locally and compare up to three listings side by side. |
 | 🗑️ **Soft Delete** | Listings are flagged `IsDeleted`/`DeletedAt` and filtered out of all reads — data stays audit-safe. |
-| 🤝 **Two-Round Negotiation** | Seekers submit an offer → owners counter once → seekers accept or reject. Further counters are blocked at the domain level. |
+| 🤝 **Two-Round Negotiation** | Seekers submit an offer → owners counter once → seekers accept or reject. Further counters are blocked at the domain level. Each seeker can have up to five pending offers. |
+| 🔁 **Sold Property Reopening** | Owners can reopen a `Sold` listing when a deal falls through. The accepted offer is cancelled atomically, competing offers stay rejected, and the property returns to `Available` with its negotiation history preserved. |
+| 📅 **Deal Handoff** | Accepted offers capture viewing/handoff schedules, flexible timing, direct contact details, and notes. Seekers receive a dedicated handoff card, and either party can print a deal summary. |
+| 🔔 **Offer Notifications** | An in-app notification bell surfaces new incoming offers and seeker offer updates. Read state is stored per user in the browser. |
+| 🖨️ **Printable Deal Summary** | Print a summary of an accepted deal and its handoff details. |
 | 📜 **Full History Tracking** | Every action (`Submitted`, `Countered`, `Accepted`, `Rejected`, `Withdrawn`) is written to an append-only `NegotiationHistory`. |
 | 📊 **Owner Dashboard** | Aggregated listing and offer statistics per owner. |
 | 🛡️ **Admin Moderation Panel** | Platform stats, user activation toggle, property visibility moderation, and offer audit log. |
 | 🌐 **Bilingual UI** | Complete Arabic and English copy with automatic `dir="rtl"/"ltr"` switching. |
+| 📱 **Phone Number Integrity** | Egyptian mobile numbers are normalized to `+20…`; duplicate numbers are rejected by validation and a filtered unique database index. |
 
 ---
 
@@ -121,7 +130,7 @@ flowchart LR
     style API fill:#533483,stroke:#e94560,color:#fff
 ```
 
-**Dependency rule** — dependencies point inward only:
+**Dependency rule** — dependencies point inward only. Application services and use cases live in `Makanak.Application`; infrastructure provides the repositories and Identity/database implementations:
 
 ```
 Makanak.Domain          ← pure business logic, no dependencies
@@ -140,8 +149,8 @@ Key data model: `ApplicationUser`, `Property`, `PropertyImage`, `Offer`, `Negoti
 Makanak-Platform/
 ├── Backend/
 │   ├── Makanak.Domain/          # Entities, enums, domain exceptions & invariants
-│   ├── Makanak.Application/     # Interfaces, DTOs, contracts (no EF/SQL)
-│   ├── Makanak.Infrastructure/  # DbContext, migrations, repositories, JWT, services, seeder
+│   ├── Makanak.Application/     # Interfaces, DTOs, validators, use cases and application services
+│   ├── Makanak.Infrastructure/  # DbContext, migrations, repositories, Identity, JWT, seeder
 │   ├── Makanak.Api/             # Controllers, Program.cs, appsettings
 │   └── tests/Makanak.Tests/     # xUnit unit + integration tests
 ├── Frontend/
@@ -152,7 +161,9 @@ Makanak-Platform/
 │   └── package.json
 ├── docs/
 │   ├── api-contract.md          # Authoritative API contract
-│   └── openapi.json             # Exported OpenAPI specification
+│   ├── openapi.json             # Exported OpenAPI specification
+│   ├── makanak-presentation.html # Project presentation
+│   └── shots/                    # Product screenshots
 ├── plan/                        # Architecture decision records
 └── README.md
 ```
@@ -189,10 +200,8 @@ On a fresh database (with `SeedDatabaseOnStartup: true`) the seeder creates thes
 | Role | Email | Password |
 |---|---|---|
 | **Admin** | `admin@makanak.com` | `Admin@12345` |
-| Owner | `owner1@makanak.com` | `Owner@12345` |
-| Owner | `owner2@makanak.com` | `Owner@12345` |
-| Seeker | `seeker1@makanak.com` | `Seeker@12345` |
-| Seeker | `seeker2@makanak.com` | `Seeker@12345` |
+| Owner | `owner1@makanak.com` … `owner4@makanak.com` | `Owner@12345` |
+| Seeker | `seeker1@makanak.com` … `seeker5@makanak.com` | `Seeker@12345` |
 
 > ⚠️ Demo credentials exist for evaluation only. Rotate or disable seeding (`SeedDatabaseOnStartup: false`) before a real production launch.
 
@@ -246,7 +255,9 @@ dotnet run --project Backend/Makanak.Api/Makanak.Api.csproj
 |---|---|
 | HTTP | `http://localhost:5199` |
 | HTTPS | `https://localhost:7211` |
-| Swagger UI | `http://localhost:5199/index.html` *(served at the app root)* |
+| Swagger UI | `http://localhost:5199/swagger` |
+
+The API applies pending EF Core migrations on startup by default. The phone-number migration trims blank values to `NULL`, normalizes legacy Egyptian number formats, and keeps the lowest-ID account's number when duplicates exist; later duplicate rows have their number set to `NULL` before the unique index is created.
 
 > 💡 **Never commit secrets.** Use `dotnet user-secrets` or environment variables. `appsettings.Production.json` is gitignored.
 
@@ -282,10 +293,12 @@ All external identifiers are **GUIDs** (`publicId`), never internal integer IDs.
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | `GET` | `/api/Properties` | Public | Filtered, sorted, paged listing search |
-| `GET` | `/api/Properties/{publicId}` | Public | Property details |
+| `GET` | `/api/Properties/cities` | Public | Bilingual city catalog for search filters |
+| `GET` | `/api/Properties/{publicId}` | Public | Property details (Available and Sold listings) |
 | `GET` | `/api/Properties/mine` | Owner | Owner's listings (optional status filter) |
 | `POST` | `/api/Properties` | Owner | Create a listing |
 | `PUT` | `/api/Properties/{publicId}` | Owner | Update (concurrency-protected) |
+| `POST` | `/api/Properties/{publicId}/reopen` | Owner | Reopen a Sold property and cancel the accepted offer atomically |
 | `DELETE` | `/api/Properties/{publicId}` | Owner | Soft delete |
 | `POST` | `/api/Properties/{publicId}/images` | Owner | Upload up to 10 images |
 | `PUT` | `/api/Properties/{publicId}/images/{imageId}/primary` | Owner | Set primary image |
@@ -343,6 +356,7 @@ stateDiagram-v2
 - **Round 1** — the owner may accept, counter once, or reject.
 - **Round 2** — the counter is final; only the seeker can accept or reject.
 - **Atomic acceptance** — the target offer becomes `Accepted`, the property becomes `Sold`, competing offers are bulk-rejected, and the action is logged.
+- **Deal reversal** — the owner can reopen a `Sold` property if the deal falls through. The accepted offer is cancelled in the same transaction, the property returns to `Available`, and the action is added to the audit trail.
 - **Audit trail** — `NegotiationHistory` is append-only and records actor, price, round, and timestamp.
 
 ---
@@ -365,22 +379,22 @@ stateDiagram-v2
 
 ## 🧪 Testing & Verification
 
-### Backend — 57 xUnit tests (unit + integration)
+### Backend — 110 xUnit tests (unit + integration)
 
 ```bash
 dotnet test Backend/Makanak.sln
 ```
 
-Expected: `Passed! - Failed: 0, Passed: 57, Skipped: 0, Total: 57`.
+Expected: `Passed! - Failed: 0, Passed: 110, Skipped: 0, Total: 110`.
 
-### Frontend — 23 Vitest tests
+### Frontend — 51 Vitest tests
 
 ```bash
 cd Frontend
 npm test
 ```
 
-Expected: `Test Files 4 passed (4)`, `Tests 23 passed (23)`.
+Expected: `Test Files 11 passed (11)`, `Tests 51 passed (51)`.
 
 ### Production build check
 
