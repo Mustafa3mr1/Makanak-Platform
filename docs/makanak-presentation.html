@@ -101,7 +101,7 @@ figcaption { font-size:21px; font-weight:700; margin-top:12px; text-align:center
 .chrome { position:fixed; left:50%; top:50%; width:1920px; height:1080px; z-index:60;
   transform:translate(-50%,-50%) scale(var(--fit)); pointer-events:none; }
 .progress { position:absolute; top:0; left:0; right:0; height:6px; background:rgba(255,255,255,.12); }
-.progress .bar { position:absolute; top:0; right:0; height:100%; width:12.5%;
+.progress .bar { position:absolute; top:0; right:0; height:100%; width:11.1111%;
   background:linear-gradient(90deg,#5A4FDF,#F1B340); transition:width .5s ease; }
 .counter { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); color:#fff;
   background:rgba(11,9,31,.6); border:1px solid rgba(255,255,255,.28); backdrop-filter:blur(4px);
@@ -119,33 +119,26 @@ figcaption { font-size:21px; font-weight:700; margin-top:12px; text-align:center
   70% { box-shadow:0 8px 24px rgba(0,0,0,.5), 0 0 0 14px rgba(241,179,64,0); }
   100% { box-shadow:0 8px 24px rgba(0,0,0,.5), 0 0 0 0 rgba(241,179,64,0); } }
 
-/* ---- slide 1 : title — split hero ---- */
-#s1 { display:flex; flex-direction:row; align-items:center; gap:60px; }
-#s1 .hero-text { flex:0 0 980px; display:flex; flex-direction:column; justify-content:center; text-align:right; }
+/* ---- slide 1 : opening intro — title + team ---- */
+#s1 { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:44px; }
+#s1 .intro-head { display:flex; flex-direction:column; align-items:center; }
 #s1 .kicker { font-size:32px; }
-#s1 h1 { font-size:108px; font-weight:900; color:#fff; letter-spacing:1px; margin-top:16px; line-height:1.08; }
-#s1 h1::after { content:""; display:block; width:120px; height:6px; border-radius:3px; background:#F1B340;
-  margin:20px 0 0 auto; transform:scaleX(0); transform-origin:right center; }
+#s1 h1.intro-title { font-size:116px; font-weight:900; color:#fff; letter-spacing:1px; margin-top:12px; line-height:1.1; direction:ltr; }
+#s1 h1.intro-title .ar { font-size:86px; letter-spacing:0; margin-inline-start:8px; }
+#s1 h1.intro-title::after { content:""; display:block; width:120px; height:6px; border-radius:3px; background:#F1B340;
+  margin:18px auto 0; transform:scaleX(0); transform-origin:center center; }
 #s1.active h1::after { animation:growBar .8s .45s cubic-bezier(.2,.7,.25,1) both; }
-#s1 .sub { font-size:36px; line-height:1.6; color:#fff; margin-top:20px; font-weight:400; }
-#s1 .tech { font-size:32px; font-weight:700; color:#F1B340; margin-top:22px; line-height:1.5; }
-#s1 .hero-visual { flex:0 0 720px; position:relative; height:100%; }
-#s1 .browser { position:absolute; top:195px; left:0; width:720px; border-radius:18px; overflow:hidden;
-  background:#0D0A2E; border:1px solid rgba(139,124,246,.35); box-shadow:0 18px 44px rgba(0,0,0,.45); }
-#s1 .browser-bar { height:44px; background:#1C1951; display:flex; align-items:center; gap:10px; padding:0 18px; }
-#s1 .browser-bar span { width:14px; height:14px; border-radius:50%; }
-#s1 .browser-bar span:nth-child(1) { background:#F1B340; }
-#s1 .browser-bar span:nth-child(2) { background:#5A4FDF; }
-#s1 .browser-bar span:nth-child(3) { background:rgba(255,255,255,.45); }
-#s1 .browser .shot { border-radius:0; border:none; box-shadow:none; }
-#s1 .hero-visual figcaption { position:absolute; top:701px; left:0; right:0; margin-top:0; }
-#s1 .chip-links { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-#s1 .chip-links line { stroke:#8B7CF6; stroke-width:2.5; stroke-linecap:round; stroke-dasharray:6 6; opacity:0; }
-#s1 .chip { position:absolute; z-index:2; }
-#s1 .chip-in { display:inline-flex; align-items:center; gap:10px; background:#1C1951; border:1px solid rgba(139,124,246,.45);
-  color:#fff; font-size:24px; font-weight:800; line-height:1.3; padding:12px 20px; border-radius:999px;
-  box-shadow:0 10px 26px rgba(0,0,0,.45); white-space:nowrap; }
-#s1 .chip-in svg { width:26px; height:26px; flex:none; color:#F1B340; }
+#s1 .tagline { font-size:36px; line-height:1.5; color:#fff; margin-top:18px; font-weight:700; }
+#s1 .tagline .gold { color:#F1B340; }
+#s1 .intro-sub { font-size:27px; line-height:1.7; color:#D3D0EE; margin-top:8px; font-weight:400; }
+#s1 .intro-team { width:1480px; max-width:100%; }
+#s1 .team-label { display:flex; align-items:center; justify-content:center; gap:16px; font-size:28px; font-weight:800; color:#F1B340; line-height:1.5; margin-bottom:18px; }
+#s1 .team-label::before, #s1 .team-label::after { content:""; width:120px; height:2px; border-radius:1px; background:rgba(139,124,246,.55); }
+#s1 .team-label .ar { color:#D3D0EE; font-weight:700; }
+#s1 .team-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
+#s1 .team-card { min-height:100px; padding:20px 26px; display:flex; align-items:center; justify-content:center; text-align:center; }
+#s1 .team-card h3 { font-size:32px; font-weight:800; line-height:1.35; direction:ltr; display:flex; align-items:center; justify-content:center; gap:12px; }
+#s1 .leader-badge { display:inline-flex; align-items:center; padding:3px 16px; border-radius:999px; background:#F1B340; color:#16113F; font-size:20px; font-weight:900; line-height:1.5; }
 /* ---- slide 2 : problem ---- */
 #s2 .cards { margin-top:56px; perspective:1200px; }
 #s2 .card { flex:1; }
@@ -214,7 +207,24 @@ figcaption { font-size:21px; font-weight:700; margin-top:12px; text-align:center
 #s7 .shots { margin-top:18px; justify-content:center; }
 #s7 .shot-wrap { flex:0 0 540px; }
 /* ---- slide 8 : roadmap ---- */
-
+/* ---- slide 9 : closing / thank you & Q&A ---- */
+#s9 { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+#s9 .closing-wrap { width:1480px; max-width:100%; display:flex; flex-direction:column; align-items:center; }
+#s9 .kicker { font-size:30px; }
+#s9 .title { font-size:96px; margin-top:10px; text-align:center; }
+#s9 .title::after { margin:16px auto 0; transform-origin:center center; }
+#s9 .closing-ar { font-size:44px; font-weight:800; color:#F1B340; line-height:1.6; margin-top:18px; }
+#s9 .closing-brand { display:inline-flex; align-items:center; gap:14px; margin-top:22px; padding:10px 34px; border-radius:999px;
+  background:#1C1951; border:1px solid rgba(139,124,246,.45); box-shadow:0 10px 26px rgba(0,0,0,.35); }
+#s9 .closing-brand .ltr { font-size:36px; font-weight:900; letter-spacing:1px; color:#fff; }
+#s9 .closing-brand .ar { font-size:32px; font-weight:800; color:#F1B340; }
+#s9 .closing-links { display:flex; gap:24px; margin-top:34px; width:100%; }
+#s9 .closing-link { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; padding:22px 28px; text-decoration:none;
+  transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+#s9 .closing-link:hover { transform:translateY(-4px); border-color:#F1B340; box-shadow:0 12px 30px rgba(0,0,0,.35); }
+#s9 .link-label { font-size:25px; font-weight:800; color:#F1B340; line-height:1.5; }
+#s9 .link-url { font-size:29px; font-weight:800; color:#fff; line-height:1.5; word-break:break-all; }
+#s9 .closing-foot { font-size:26px; line-height:1.7; color:#D3D0EE; margin-top:28px; }
 
 /* ---------- motion-graphics layer: wipe sweep ---------- */
 .wipe { position:absolute; inset:0; z-index:70; pointer-events:none;
@@ -412,35 +422,25 @@ body { overflow:auto; } .deck { position:static; overflow:visible; }
 </style></noscript>
 <div class="deck" data-dir="next">
 
-<!-- ============ SLIDE 1 : TITLE ============ -->
+<!-- ============ SLIDE 1 : OPENING / INTRODUCTION ============ -->
 <section class="slide dark fx-kinetic" id="s1">
   <div class="bgfx" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="pt" style="right:18%;bottom:-20px;--d:0s"></span><span class="pt" style="right:42%;bottom:-20px;--d:3.5s"></span><span class="pt" style="right:66%;bottom:-20px;--d:7s"></span><span class="pt" style="right:85%;bottom:-20px;--d:10.5s"></span><span class="pt" style="right:30%;bottom:-20px;--d:5s"></span></div>
-  <div class="hero-text">
-    <div class="kicker anim" style="--d:.05s"><span class="ltr">B2C PropTech</span> · مشروع تخرج</div>
-    <h1 class="ltr"><span class="w" style="--d:.12s">Makanak</span><br><span class="w" style="--d:.24s">Real Estate</span><br><span class="w gold" style="--d:.36s">Platform</span></h1>
-    <p class="sub anim" style="--d:.25s">منصة عقارات مصرية بتربط المالك بالمشتري مباشرة: بحث على الخريطة، تفاوض منظّم من جولتين، ومقارنة ذكية بدون سمسار.</p>
-    <div class="tech anim" style="--d:.3s"><span class="ltr">ASP.NET Core 10 · EF Core · SQL Server · React 18 · TypeScript</span></div>
+  <div class="intro-head">
+    <div class="kicker anim" style="--d:.05s"><span class="ltr">DEPI Graduation Project</span> · مشروع تخرج</div>
+    <h1 class="intro-title"><span class="w ltr" style="--d:.12s">Makanak</span> <span class="w gold ar" dir="rtl" style="--d:.24s">(مكانك)</span></h1>
+    <p class="tagline sub anim ltr" style="--d:.32s">Real Estate, Reimagined — <span class="gold">No Brokers. No Fees. Just Deals.</span></p>
+    <p class="intro-sub anim" style="--d:.42s">منصة عقارات مصرية بتربط المالك بالمشتري مباشرة — بدون سماسرة أو عمولات.</p>
   </div>
-  <div class="hero-visual">
-    <figure>
-      <div class="browser anim" style="--d:.4s">
-        <div class="browser-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="shot" id="shot-home-hero">
-          <img src="shots/home-hero.png" alt="الصفحة الرئيسية لمنصة مكانك">
-        </div>
-      </div>
-      <figcaption class="anim" style="--d:.55s">المنصة الحيّة — <span class="ltr">Makanak Platform</span></figcaption>
-    </figure>
-    <svg class="chip-links" viewBox="0 0 720 962" aria-hidden="true">
-      <line x1="600" y1="157" x2="600" y2="195" />
-      <line x1="150" y1="157" x2="150" y2="195" />
-      <line x1="540" y1="689" x2="540" y2="800" />
-      <line x1="190" y1="689" x2="190" y2="800" />
-    </svg>
-    <div class="chip anim" style="--d:.55s; --fd:1.7s; top:105px; right:30px;"><span class="chip-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>بحث وخرائط تفاعلية</span></div>
-    <div class="chip anim" style="--d:.7s; --fd:1.9s; top:105px; left:30px;"><span class="chip-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13l-3-3"/><path d="M20 15H7l3 3"/></svg>تفاوض من جولتين</span></div>
-    <div class="chip anim" style="--d:.85s; --fd:2.1s; top:800px; right:20px;"><span class="chip-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="16" rx="1.5"/><rect x="13" y="8" width="7" height="12" rx="1.5"/></svg>مقارنة وحساب سعر المتر</span></div>
-    <div class="chip anim" style="--d:1s; --fd:2.3s; top:800px; left:40px;"><span class="chip-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V4h12v5"/><rect x="6" y="14" width="12" height="6" rx="1"/><path d="M4 9h16v6H4z"/></svg>ملخص صفقة ومعاينة</span></div>
+  <div class="intro-team">
+    <div class="team-label anim" style="--d:.5s"><span class="ar">فريق العمل</span><span class="ltr">· Team Members</span></div>
+    <div class="team-grid">
+      <div class="card team-card anim" style="--d:.56s"><h3><span>Momen Ahmed</span><span class="leader-badge">Leader</span></h3></div>
+      <div class="card team-card anim" style="--d:.62s"><h3>Mostafa Amr</h3></div>
+      <div class="card team-card anim" style="--d:.68s"><h3>Mina Raafat</h3></div>
+      <div class="card team-card anim" style="--d:.74s"><h3>Reem Hussein</h3></div>
+      <div class="card team-card anim" style="--d:.80s"><h3>Basmala Ahmed</h3></div>
+      <div class="card team-card anim" style="--d:.86s"><h3>Radwa Reda</h3></div>
+    </div>
   </div>
 </section>
 
@@ -955,14 +955,35 @@ body { overflow:auto; } .deck { position:static; overflow:visible; }
       <circle class="road-dot" r="11" cx="0" cy="0"/>
     </svg>
   </div>
-  <p class="thanks anim" style="--d:2.5s">شكرًا — أي أسئلة؟</p>
+</section>
+
+<!-- ============ SLIDE 9 : CLOSING ============ -->
+<section class="slide dark fx-kinetic" id="s9">
+  <div class="bgfx" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="pt" style="right:18%;bottom:-20px;--d:0s"></span><span class="pt" style="right:42%;bottom:-20px;--d:3.5s"></span><span class="pt" style="right:66%;bottom:-20px;--d:7s"></span><span class="pt" style="right:85%;bottom:-20px;--d:10.5s"></span><span class="pt" style="right:30%;bottom:-20px;--d:5s"></span></div>
+  <div class="closing-wrap">
+    <div class="kicker anim" style="--d:.05s"><span class="ltr">Closing</span> · الختام</div>
+    <h2 class="title anim" style="--d:.15s"><span class="ltr">Thank You &amp; Q&amp;A</span></h2>
+    <p class="closing-ar anim" style="--d:.25s">شكراً لحسن استماعكم — جاهزون للأسئلة</p>
+    <div class="closing-brand anim" style="--d:.35s"><span class="ltr">Makanak</span><span class="ar">(مكانك)</span></div>
+    <div class="closing-links">
+      <a class="card closing-link anim" style="--d:.45s" href="https://makanak-api.runasp.net" target="_blank" rel="noopener">
+        <span class="link-label"><span class="ltr">Live App</span> · المنصة الحيّة</span>
+        <span class="link-url ltr">https://makanak-api.runasp.net</span>
+      </a>
+      <a class="card closing-link anim" style="--d:.53s" href="https://makanak-api.runasp.net/swagger" target="_blank" rel="noopener">
+        <span class="link-label"><span class="ltr">API Docs</span> · توثيق الـ <span class="ltr">API</span></span>
+        <span class="link-url ltr">https://makanak-api.runasp.net/swagger</span>
+      </a>
+    </div>
+    <p class="closing-foot anim" style="--d:.62s">المنصة متاحة الآن — جرّبوها واستكشفوا الـ <span class="ltr">API</span> مباشرة.</p>
+  </div>
 </section>
 
 </div>
 
 <div class="chrome">
 <div class="progress"><div class="bar" id="bar"></div></div>
-<div class="counter">الشريحة <b id="cur">1</b> من <span id="total">8</span></div>
+<div class="counter">الشريحة <b id="cur">1</b> من <span id="total">9</span></div>
 <button class="nav-btn" id="btn-prev" type="button" aria-label="السابق" title="السابق (السهم الأيمن)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L17 12 L9 19"/></svg></button>
 <button class="nav-btn" id="btn-next" type="button" aria-label="التالي" title="التالي (السهم الأيسر)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L7 12 L15 19"/></svg></button>
 <div class="wipe" id="wipe"></div>
