@@ -38,7 +38,7 @@ public sealed class AuthService : IAuthService
 
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
         if (existingUser is not null)
-            throw new AuthException($"An account with email '{request.Email}' already exists.");
+            throw new DuplicateEmailException();
 
         var normalizedPhone = PhoneNumberNormalizer.NormalizeEgyptianPhone(request.PhoneNumber);
         if (normalizedPhone is not null &&
@@ -63,8 +63,25 @@ public sealed class AuthService : IAuthService
         {
             throw new DuplicatePhoneNumberException();
         }
+        catch (DbUpdateException ex) when (
+            ex.InnerException?.Message.Contains("UserNameIndex", StringComparison.OrdinalIgnoreCase) == true ||
+            ex.InnerException?.Message.Contains("NormalizedUserName", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            // Identity's normalized username is the email address and is unique
+            // in the database, so concurrent registrations can race this insert.
+            throw new DuplicateEmailException();
+        }
         if (!result.Succeeded)
         {
+            // A second request can register the same address after the preflight
+            // lookup above but before Identity inserts the user. Preserve that
+            // account conflict instead of returning an authentication error.
+            if (result.Errors.Any(error =>
+                    error.Code is "DuplicateEmail" or "DuplicateUserName"))
+            {
+                throw new DuplicateEmailException();
+            }
+
             var errors = string.Join("; ", result.Errors.Select(e => e.Description));
             throw new AuthException($"Registration failed: {errors}");
         }

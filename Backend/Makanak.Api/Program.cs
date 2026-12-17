@@ -98,6 +98,7 @@ app.UseExceptionHandler(errorApp =>
             InvalidStateTransitionException => (StatusCodes.Status400BadRequest, "Invalid State Transition", "invalid_state_transition"),
             DuplicateActiveOfferException => (StatusCodes.Status400BadRequest, "Duplicate Active Offer", "duplicate_active_offer"),
             DuplicatePhoneNumberException => (StatusCodes.Status409Conflict, "Duplicate Phone Number", "duplicate_phone_number"),
+            DuplicateEmailException => (StatusCodes.Status409Conflict, "Duplicate Email", "duplicate_email"),
             OwnPropertyOfferException => (StatusCodes.Status400BadRequest, "Own Property Offer", "own_property_offer"),
             ForbiddenActionException => (StatusCodes.Status400BadRequest, "Forbidden Action", "forbidden_action"),
             ConcurrencyConflictException => (StatusCodes.Status409Conflict, "Concurrency Conflict", "concurrency_conflict"),
