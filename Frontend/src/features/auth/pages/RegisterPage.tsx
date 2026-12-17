@@ -323,13 +323,6 @@ export const RegisterPage: React.FC = () => {
           {/* Form Card */}
           <Card className="rounded-3xl border border-slate-100 bg-white p-6 shadow-[0_20px_60px_-20px_rgba(20,45,78,0.18)] sm:p-8">
 
-            {apiError && (
-              <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-                <span>{apiError}</span>
-              </div>
-            )}
-
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 
               {/* Account Type */}
@@ -442,6 +435,16 @@ export const RegisterPage: React.FC = () => {
               />
 
               {/* Submit */}
+              {apiError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                >
+                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                  <span>{apiError}</span>
+                </div>
+              )}
+
               <Button
                 type="submit"
                 variant="primary"
