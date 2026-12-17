@@ -18,7 +18,7 @@ export class ApiError extends Error {
     this.code = code;
     this.detail = detail;
     this.errors = errors;
-    this.isConcurrencyConflict = status === 409 || code === 'concurrency_conflict';
+    this.isConcurrencyConflict = code === 'concurrency_conflict';
   }
 }
 
@@ -61,7 +61,7 @@ apiClient.interceptors.response.use(
     const errors = data?.errors;
 
     // Concurrency conflict mapping
-    if (status === 409 || code === 'concurrency_conflict') {
+    if (code === 'concurrency_conflict') {
       code = 'concurrency_conflict';
       detail = 'This item was just updated by another user. Please refresh.';
     }
